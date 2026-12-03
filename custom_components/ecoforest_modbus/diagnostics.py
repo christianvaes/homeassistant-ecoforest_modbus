@@ -1,0 +1,44 @@
+"""Diagnostics: the last poll and a wider register dump, without the address."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+
+from modbus_connection import ModbusError
+
+from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.const import CONF_HOST
+from homeassistant.core import HomeAssistant
+
+from .coordinator import EcoforestConfigEntry
+from .ecoforest import async_read_dump
+
+TO_REDACT = {CONF_HOST}
+
+
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, entry: EcoforestConfigEntry
+) -> dict[str, Any]:
+    """Return what the integration knows, redacted.
+
+    The register dump is read on request, over the connection the polling
+    uses. It shows registers this integration has no entity for, which helps
+    to support other models and firmware versions.
+    """
+    coordinator = entry.runtime_data
+    registers: dict[str, Any]
+    try:
+        registers = await async_read_dump(coordinator.unit)
+    except ModbusError as err:
+        registers = {"error": type(err).__name__}
+    return {
+        # The title can hold an address, so it is left out.
+        "entry": {"data": async_redact_data(dict(entry.data), TO_REDACT)},
+        "coordinator": {
+            "last_update_success": coordinator.last_update_success,
+            "update_interval": str(coordinator.update_interval),
+        },
+        "reading": asdict(coordinator.data),
+        "registers": registers,
+    }

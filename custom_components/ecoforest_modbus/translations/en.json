@@ -1,0 +1,154 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This heat pump is already set up."
+    },
+    "error": {
+      "cannot_connect": "No answer from the heat pump. Check the address, that the gateway is on, and the cable between the gateway and the heat pump.",
+      "link_in_use": "Another integration already uses this gateway with different settings.",
+      "not_ecoforest": "A device answers at this address, but it is not an Ecoforest ecoGEO.",
+      "unknown": "Something went wrong. The log has the details."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "host": "IP address of the gateway"
+        },
+        "data_description": {
+          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump."
+        },
+        "description": "Change the address when the gateway got a new one.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Port",
+              "unit_id": "Modbus address"
+            },
+            "data_description": {
+              "port": "The TCP port set on the gateway. The hardware guide uses 502.",
+              "unit_id": "The address in the BMS menu of the heat pump. The factory setting is 17."
+            },
+            "name": "Advanced"
+          }
+        },
+        "title": "Change the connection"
+      },
+      "user": {
+        "data": {
+          "host": "IP address of the gateway"
+        },
+        "data_description": {
+          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump. You find it in your router."
+        },
+        "description": "The heat pump is read through an RS485 to Ethernet gateway on its BMS port.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Port",
+              "unit_id": "Modbus address"
+            },
+            "data_description": {
+              "port": "The TCP port set on the gateway. The hardware guide uses 502.",
+              "unit_id": "The address in the BMS menu of the heat pump. The factory setting is 17."
+            },
+            "name": "Advanced"
+          }
+        },
+        "title": "Connect to the heat pump"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "name": "Alarm"
+      }
+    },
+    "sensor": {
+      "activity": {
+        "name": "Activity",
+        "state": {
+          "cooling": "Cooling",
+          "heating": "Heating",
+          "hot_water": "Hot water",
+          "idle": "Idle"
+        }
+      },
+      "compressor_hours": {
+        "name": "Compressor hours"
+      },
+      "compressor_speed": {
+        "name": "Compressor speed"
+      },
+      "compressor_starts": {
+        "name": "Compressor starts"
+      },
+      "cooling_last_12_months": {
+        "name": "Cooling delivered, last 12 months"
+      },
+      "cooling_output": {
+        "name": "Cooling output"
+      },
+      "cop": {
+        "name": "COP"
+      },
+      "eer": {
+        "name": "EER"
+      },
+      "electricity_last_12_months": {
+        "name": "Electricity used, last 12 months"
+      },
+      "heat_last_12_months": {
+        "name": "Heat delivered, last 12 months"
+      },
+      "heat_output": {
+        "name": "Heat output"
+      },
+      "heating_pressure": {
+        "name": "Heating pressure"
+      },
+      "hot_water_temperature": {
+        "name": "Hot water temperature"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "power_consumption": {
+        "name": "Power consumption"
+      },
+      "return_temperature": {
+        "name": "Return temperature"
+      },
+      "season": {
+        "name": "Season",
+        "state": {
+          "summer": "Summer",
+          "winter": "Winter"
+        }
+      },
+      "seasonal_performance_factor": {
+        "name": "Seasonal performance factor"
+      },
+      "source_in_temperature": {
+        "name": "Source in temperature"
+      },
+      "source_out_temperature": {
+        "name": "Source out temperature"
+      },
+      "source_pressure": {
+        "name": "Source pressure"
+      },
+      "supply_temperature": {
+        "name": "Supply temperature"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "The heat pump does not answer. Check that the gateway is on and reachable."
+    },
+    "link_in_use": {
+      "message": "Another integration already uses this gateway with different settings."
+    }
+  }
+}

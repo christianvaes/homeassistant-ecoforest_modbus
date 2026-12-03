@@ -1,0 +1,69 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Diese Wärmepumpe ist bereits eingerichtet."
+    },
+    "error": {
+      "cannot_connect": "Keine Antwort von der Wärmepumpe. Prüfe die Adresse, ob das Gateway eingeschaltet ist und das Kabel zwischen Gateway und Wärmepumpe.",
+      "link_in_use": "Eine andere Integration nutzt dieses Gateway bereits mit anderen Einstellungen.",
+      "not_ecoforest": "Unter dieser Adresse antwortet ein Gerät, aber es ist keine Ecoforest ecoGEO.",
+      "unknown": "Etwas ist schiefgegangen. Das Protokoll enthält die Details."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "host": "IP-Adresse des Gateways"
+        },
+        "data_description": {
+          "host": "Die Adresse des RS485-Ethernet-Gateways, das an die Wärmepumpe angeschlossen ist."
+        },
+        "description": "Ändere die Adresse, wenn das Gateway eine neue bekommen hat.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Port",
+              "unit_id": "Modbus-Adresse"
+            },
+            "data_description": {
+              "port": "Der am Gateway eingestellte TCP-Port. Die Hardware-Anleitung verwendet 502.",
+              "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe. Die Werkseinstellung ist 17."
+            },
+            "name": "Erweitert"
+          }
+        },
+        "title": "Verbindung ändern"
+      },
+      "user": {
+        "data": {
+          "host": "IP-Adresse des Gateways"
+        },
+        "data_description": {
+          "host": "Die Adresse des RS485-Ethernet-Gateways, das an die Wärmepumpe angeschlossen ist. Du findest sie in deinem Router."
+        },
+        "description": "Die Wärmepumpe wird über ein RS485-Ethernet-Gateway am BMS-Anschluss ausgelesen.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Port",
+              "unit_id": "Modbus-Adresse"
+            },
+            "data_description": {
+              "port": "Der am Gateway eingestellte TCP-Port. Die Hardware-Anleitung verwendet 502.",
+              "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe. Die Werkseinstellung ist 17."
+            },
+            "name": "Erweitert"
+          }
+        },
+        "title": "Mit der Wärmepumpe verbinden"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Die Wärmepumpe antwortet nicht. Prüfe, ob das Gateway eingeschaltet und erreichbar ist."
+    },
+    "link_in_use": {
+      "message": "Eine andere Integration nutzt dieses Gateway bereits mit anderen Einstellungen."
+    }
+  }
+}

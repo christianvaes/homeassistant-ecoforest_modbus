@@ -1,0 +1,69 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Cette pompe à chaleur est déjà configurée."
+    },
+    "error": {
+      "cannot_connect": "Pas de réponse de la pompe à chaleur. Vérifiez l'adresse, que la passerelle est allumée et le câble entre la passerelle et la pompe à chaleur.",
+      "link_in_use": "Une autre intégration utilise déjà cette passerelle avec d'autres réglages.",
+      "not_ecoforest": "Un appareil répond à cette adresse, mais ce n'est pas une Ecoforest ecoGEO.",
+      "unknown": "Une erreur s'est produite. Le journal contient les détails."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "host": "Adresse IP de la passerelle"
+        },
+        "data_description": {
+          "host": "L'adresse de la passerelle RS485 vers Ethernet reliée à la pompe à chaleur."
+        },
+        "description": "Modifiez l'adresse si la passerelle en a reçu une nouvelle.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Port",
+              "unit_id": "Adresse Modbus"
+            },
+            "data_description": {
+              "port": "Le port TCP réglé sur la passerelle. Le guide matériel utilise 502.",
+              "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur. Le réglage d'usine est 17."
+            },
+            "name": "Avancé"
+          }
+        },
+        "title": "Modifier la connexion"
+      },
+      "user": {
+        "data": {
+          "host": "Adresse IP de la passerelle"
+        },
+        "data_description": {
+          "host": "L'adresse de la passerelle RS485 vers Ethernet reliée à la pompe à chaleur. Vous la trouvez dans votre routeur."
+        },
+        "description": "La pompe à chaleur est lue par une passerelle RS485 vers Ethernet sur son port BMS.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Port",
+              "unit_id": "Adresse Modbus"
+            },
+            "data_description": {
+              "port": "Le port TCP réglé sur la passerelle. Le guide matériel utilise 502.",
+              "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur. Le réglage d'usine est 17."
+            },
+            "name": "Avancé"
+          }
+        },
+        "title": "Connexion à la pompe à chaleur"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "La pompe à chaleur ne répond pas. Vérifiez que la passerelle est allumée et joignable."
+    },
+    "link_in_use": {
+      "message": "Une autre intégration utilise déjà cette passerelle avec d'autres réglages."
+    }
+  }
+}

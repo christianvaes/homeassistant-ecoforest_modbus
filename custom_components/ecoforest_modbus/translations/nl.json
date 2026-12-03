@@ -1,0 +1,69 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Deze warmtepomp is al ingesteld."
+    },
+    "error": {
+      "cannot_connect": "Geen antwoord van de warmtepomp. Controleer het adres, of de gateway aan staat en de kabel tussen de gateway en de warmtepomp.",
+      "link_in_use": "Een andere integratie gebruikt deze gateway al met andere instellingen.",
+      "not_ecoforest": "Op dit adres antwoordt een apparaat, maar het is geen Ecoforest ecoGEO.",
+      "unknown": "Er ging iets mis. In het logboek staan de details."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "host": "IP-adres van de gateway"
+        },
+        "data_description": {
+          "host": "Het adres van de RS485-naar-ethernet-gateway die op de warmtepomp is aangesloten."
+        },
+        "description": "Pas het adres aan als de gateway een nieuw adres heeft gekregen.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Poort",
+              "unit_id": "Modbus-adres"
+            },
+            "data_description": {
+              "port": "De TCP-poort die op de gateway is ingesteld. De hardwaregids gebruikt 502.",
+              "unit_id": "Het adres in het BMS-menu van de warmtepomp. De fabrieksinstelling is 17."
+            },
+            "name": "Geavanceerd"
+          }
+        },
+        "title": "Verbinding wijzigen"
+      },
+      "user": {
+        "data": {
+          "host": "IP-adres van de gateway"
+        },
+        "data_description": {
+          "host": "Het adres van de RS485-naar-ethernet-gateway die op de warmtepomp is aangesloten. Je vindt het in je router."
+        },
+        "description": "De warmtepomp wordt uitgelezen via een RS485-naar-ethernet-gateway op de BMS-poort.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Poort",
+              "unit_id": "Modbus-adres"
+            },
+            "data_description": {
+              "port": "De TCP-poort die op de gateway is ingesteld. De hardwaregids gebruikt 502.",
+              "unit_id": "Het adres in het BMS-menu van de warmtepomp. De fabrieksinstelling is 17."
+            },
+            "name": "Geavanceerd"
+          }
+        },
+        "title": "Verbinden met de warmtepomp"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "De warmtepomp antwoordt niet. Controleer of de gateway aan staat en bereikbaar is."
+    },
+    "link_in_use": {
+      "message": "Een andere integratie gebruikt deze gateway al met andere instellingen."
+    }
+  }
+}

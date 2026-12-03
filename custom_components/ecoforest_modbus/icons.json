@@ -1,0 +1,37 @@
+{
+  "entity": {
+    "sensor": {
+      "activity": {
+        "default": "mdi:heat-pump",
+        "state": {
+          "cooling": "mdi:snowflake",
+          "heating": "mdi:radiator",
+          "hot_water": "mdi:water-boiler",
+          "idle": "mdi:heat-pump-outline"
+        }
+      },
+      "compressor_speed": {
+        "default": "mdi:rotate-right"
+      },
+      "compressor_starts": {
+        "default": "mdi:counter"
+      },
+      "cop": {
+        "default": "mdi:gauge"
+      },
+      "eer": {
+        "default": "mdi:gauge"
+      },
+      "season": {
+        "default": "mdi:sun-snowflake-variant",
+        "state": {
+          "summer": "mdi:white-balance-sunny",
+          "winter": "mdi:snowflake"
+        }
+      },
+      "seasonal_performance_factor": {
+        "default": "mdi:chart-line"
+      }
+    }
+  }
+}

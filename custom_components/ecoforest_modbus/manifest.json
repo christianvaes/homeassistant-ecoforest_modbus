@@ -1,0 +1,16 @@
+{
+  "domain": "ecoforest_modbus",
+  "name": "Ecoforest Modbus",
+  "categories": ["climate.heat_pumps_air_conditioning"],
+  "codeowners": ["@christianvaes"],
+  "config_flow": true,
+  "connectivity": ["modbus"],
+  "dependencies": ["modbus"],
+  "documentation": "https://github.com/christianvaes/homeassistant-ecoforest_modbus",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/christianvaes/homeassistant-ecoforest_modbus/issues",
+  "loggers": ["modbus_connection", "tmodbus"],
+  "requirements": [],
+  "version": "0.1.0"
+}

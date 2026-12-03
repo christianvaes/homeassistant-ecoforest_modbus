@@ -1,0 +1,98 @@
+"""Shared fixtures: a mock heat pump seeded from a captured register dump."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Generator
+from contextlib import asynccontextmanager
+import json
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+from modbus_connection.mock import MockModbusConnection, MockModbusUnit, WriteEvent
+import pytest
+
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.ecoforest_modbus.const import (
+    CONF_UNIT_ID,
+    DEFAULT_PORT,
+    DEFAULT_UNIT_ID,
+    DOMAIN,
+)
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+HOST = "192.0.2.10"
+ENTRY_DATA = {"host": HOST, "port": DEFAULT_PORT, CONF_UNIT_ID: DEFAULT_UNIT_ID}
+USER_INPUT = {
+    "host": HOST,
+    "advanced": {"port": DEFAULT_PORT, CONF_UNIT_ID: DEFAULT_UNIT_ID},
+}
+
+
+def signed(value: float) -> int:
+    """Encode a value in tenths as the register the heat pump would hold."""
+    return round(value * 10) & 0xFFFF
+
+
+@pytest.fixture
+def heat_pump(mock_modbus_connection: MockModbusConnection) -> MockModbusUnit:
+    """A mock ecoGEO on Modbus address 17, captured while it was heating."""
+    unit = mock_modbus_connection.for_unit(DEFAULT_UNIT_ID)
+    capture = json.loads((FIXTURES / "ecogeo_heating.json").read_text())
+    unit.load_raw({"holding": capture["holding"], "coil": capture["coil"]})
+    return unit
+
+
+@pytest.fixture(autouse=True)
+def mock_shared_connection(
+    mock_modbus_connection: MockModbusConnection,
+) -> Generator[None]:
+    """Hand the integration mock units instead of a real Modbus connection."""
+
+    def get_unit(hass: Any, entry: Any, params: Any, unit_id: int) -> MockModbusUnit:
+        return mock_modbus_connection.for_unit(unit_id)
+
+    @asynccontextmanager
+    async def get_temporary_unit(
+        hass: Any, params: Any, unit_id: int
+    ) -> AsyncIterator[MockModbusUnit]:
+        yield mock_modbus_connection.for_unit(unit_id)
+
+    with (
+        patch("custom_components.ecoforest_modbus.async_get_unit", get_unit),
+        patch(
+            "custom_components.ecoforest_modbus.config_flow.async_get_temporary_unit",
+            get_temporary_unit,
+        ),
+    ):
+        yield
+
+
+@pytest.fixture(autouse=True)
+def never_writes(mock_modbus_connection: MockModbusConnection) -> Generator[None]:
+    """Fail the test on any write: this version only reads the heat pump."""
+    writes: list[WriteEvent] = []
+    for unit_id in (1, DEFAULT_UNIT_ID, 20):
+        mock_modbus_connection.for_unit(unit_id).on_write(writes.append)
+    yield
+    assert writes == [], f"the heat pump was written to: {writes}"
+
+
+@pytest.fixture
+def mock_config_entry() -> MockConfigEntry:
+    """A config entry for the mock heat pump."""
+    return MockConfigEntry(domain=DOMAIN, title="Ecoforest ecoGEO", data=ENTRY_DATA)
+
+
+@pytest.fixture
+async def loaded_entry(
+    hass: HomeAssistant, heat_pump: MockModbusUnit, mock_config_entry: MockConfigEntry
+) -> MockConfigEntry:
+    """The integration set up against the mock heat pump."""
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    return mock_config_entry
