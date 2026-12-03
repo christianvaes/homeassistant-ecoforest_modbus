@@ -29,6 +29,8 @@ Unofficial, not affiliated with Ecoforest. Use at your own risk.
 This is not the `ecoforest` integration that comes with Home Assistant. That
 one is for Ecoforest stoves.
 
+<img src="images/device-page.png" alt="The device page with the sensors of the heat pump" width="500">
+
 ## Supported hardware
 
 | Heat pump | Status |
