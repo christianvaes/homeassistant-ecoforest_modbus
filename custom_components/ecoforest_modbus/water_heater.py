@@ -49,7 +49,9 @@ class EcoforestHotWater(EcoforestEntity, WaterHeaterEntity):
     """
 
     _attr_supported_features = (
-        WaterHeaterEntityFeature.TARGET_TEMPERATURE | WaterHeaterEntityFeature.ON_OFF
+        WaterHeaterEntityFeature.TARGET_TEMPERATURE
+        | WaterHeaterEntityFeature.OPERATION_MODE
+        | WaterHeaterEntityFeature.ON_OFF
     )
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_min_temp = HOT_WATER_MIN
@@ -65,6 +67,11 @@ class EcoforestHotWater(EcoforestEntity, WaterHeaterEntity):
     def native_target_temperature(self) -> float | None:
         """Temperature the heat pump keeps the tank at."""
         return self.coordinator.data.hot_water_setpoint
+
+    @property
+    def operation_list(self) -> list[str]:
+        """Off or on, as a choice in the dialog of the entity."""
+        return [STATE_OFF, STATE_HEAT_PUMP]
 
     @property
     def current_operation(self) -> str:
@@ -89,6 +96,13 @@ class EcoforestHotWater(EcoforestEntity, WaterHeaterEntity):
             round(temperature * 10),
             lambda reading: replace(reading, hot_water_setpoint=round(temperature, 1)),
         )
+
+    async def async_set_operation_mode(self, operation_mode: str) -> None:
+        """Turn hot water off, or on with the heat pump."""
+        if operation_mode == STATE_OFF:
+            await self.async_turn_off()
+        else:
+            await self.async_turn_on()
 
     async def async_turn_on(self, **kwargs: object) -> None:
         """Turn hot water on."""

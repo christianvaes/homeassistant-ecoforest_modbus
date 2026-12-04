@@ -12,7 +12,7 @@ from homeassistant.components.select import (
     DOMAIN as SELECT,
     SERVICE_SELECT_OPTION,
 )
-from homeassistant.const import ATTR_ENTITY_ID, STATE_UNKNOWN, EntityCategory
+from homeassistant.const import ATTR_ENTITY_ID, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -22,7 +22,7 @@ from custom_components.ecoforest_modbus.const import SCAN_INTERVAL
 HEAT_PUMP = "select.ecoforest_ecogeo_heat_pump"
 
 
-async def test_shows_the_mode_as_a_setting(
+async def test_shows_the_mode_with_the_controls(
     hass: HomeAssistant,
     loaded_entry: MockConfigEntry,
     entity_registry: er.EntityRegistry,
@@ -32,7 +32,7 @@ async def test_shows_the_mode_as_a_setting(
     assert state.state == "on"
     assert state.attributes[ATTR_OPTIONS] == ["off", "on", "emergency"]
     entry = entity_registry.async_get(HEAT_PUMP)
-    assert entry.entity_category is EntityCategory.CONFIG
+    assert entry.entity_category is None
     assert entry.disabled_by is None
 
 

@@ -11,7 +11,10 @@ from homeassistant.components.water_heater import (
     ATTR_CURRENT_TEMPERATURE,
     ATTR_MAX_TEMP,
     ATTR_MIN_TEMP,
+    ATTR_OPERATION_LIST,
+    ATTR_OPERATION_MODE,
     DOMAIN as WATER_HEATER,
+    SERVICE_SET_OPERATION_MODE,
     SERVICE_SET_TEMPERATURE,
     STATE_HEAT_PUMP,
 )
@@ -47,6 +50,7 @@ async def test_shows_the_tank(
     assert state.attributes[ATTR_TEMPERATURE] == 45.0
     assert state.attributes[ATTR_MIN_TEMP] == 0
     assert state.attributes[ATTR_MAX_TEMP] == 82
+    assert state.attributes[ATTR_OPERATION_LIST] == [STATE_OFF, STATE_HEAT_PUMP]
 
 
 async def test_set_temperature_writes_the_setpoint_and_shows_it_at_once(
@@ -68,6 +72,20 @@ async def test_turn_off_and_on(
     assert hass.states.get(HOT_WATER).state == STATE_OFF
 
     await _call(hass, SERVICE_TURN_ON)
+    assert hass.states.get(HOT_WATER).state == STATE_HEAT_PUMP
+
+    assert [(e.address, e.values) for e in writes] == [(106, [False]), (106, [True])]
+
+
+async def test_the_mode_choice_turns_hot_water_off_and_on(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, writes: list[WriteEvent]
+) -> None:
+    await _call(hass, SERVICE_SET_OPERATION_MODE, **{ATTR_OPERATION_MODE: STATE_OFF})
+    assert hass.states.get(HOT_WATER).state == STATE_OFF
+
+    await _call(
+        hass, SERVICE_SET_OPERATION_MODE, **{ATTR_OPERATION_MODE: STATE_HEAT_PUMP}
+    )
     assert hass.states.get(HOT_WATER).state == STATE_HEAT_PUMP
 
     assert [(e.address, e.values) for e in writes] == [(106, [False]), (106, [True])]

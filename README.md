@@ -123,8 +123,8 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 
 | Entity | What you can do |
 |---|---|
-| Hot water | Set the tank temperature (0 to 82 °C). Turn hot water on or off |
-| Heat pump | Off, On or Emergency, the same choices as in the app of Ecoforest. You find it under *Configuration* |
+| Hot water | Set the tank temperature (0 to 82 °C). Turn hot water off or on with the choice Off or Heat pump |
+| Heat pump | Off, On or Emergency, the same choices as in the app of Ecoforest |
 
 Your thermostat and app keep working. The last change wins. If the app uses
 energy prices, it sets the hot water temperature again at the next price

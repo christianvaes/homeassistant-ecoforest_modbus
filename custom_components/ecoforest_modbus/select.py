@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import replace
 
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
-from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -19,7 +18,6 @@ PARALLEL_UPDATES = 1
 HEAT_PUMP = SelectEntityDescription(
     key="heat_pump",
     translation_key="heat_pump",
-    entity_category=EntityCategory.CONFIG,
     options=[mode.name.lower() for mode in HeatPumpMode],
 )
 
