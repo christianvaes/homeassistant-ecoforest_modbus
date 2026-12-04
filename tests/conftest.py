@@ -21,6 +21,7 @@ from custom_components.ecoforest_modbus.const import (
     DEFAULT_UNIT_ID,
     DOMAIN,
 )
+from custom_components.ecoforest_modbus.ecoforest import WRITABLE
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -72,13 +73,15 @@ def mock_shared_connection(
 
 
 @pytest.fixture(autouse=True)
-def never_writes(mock_modbus_connection: MockModbusConnection) -> Generator[None]:
-    """Fail the test on any write: this version only reads the heat pump."""
-    writes: list[WriteEvent] = []
+def writes(mock_modbus_connection: MockModbusConnection) -> Generator[list[WriteEvent]]:
+    """Record every write, and fail the test on a write outside ``WRITABLE``."""
+    events: list[WriteEvent] = []
     for unit_id in (1, DEFAULT_UNIT_ID, 20):
-        mock_modbus_connection.for_unit(unit_id).on_write(writes.append)
-    yield
-    assert writes == [], f"the heat pump was written to: {writes}"
+        mock_modbus_connection.for_unit(unit_id).on_write(events.append)
+    yield events
+    outside = [e for e in events if (e.register_type, e.address) not in WRITABLE]
+    assert outside == [], f"written outside the allowed settings: {outside}"
+    assert all(len(e.values) == 1 for e in events), "only single writes allowed"
 
 
 @pytest.fixture

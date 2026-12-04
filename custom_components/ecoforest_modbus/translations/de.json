@@ -62,8 +62,17 @@
     "cannot_connect": {
       "message": "Die Wärmepumpe antwortet nicht. Prüfe, ob das Gateway eingeschaltet und erreichbar ist."
     },
+    "hot_water_out_of_range": {
+      "message": "Die Warmwassertemperatur muss zwischen {min} und {max} °C liegen."
+    },
     "link_in_use": {
       "message": "Eine andere Integration nutzt dieses Gateway bereits mit anderen Einstellungen."
+    },
+    "not_applied": {
+      "message": "Die Wärmepumpe hat geantwortet, aber den neuen Wert nicht übernommen."
+    },
+    "write_failed": {
+      "message": "Die Wärmepumpe antwortet nicht, die Einstellung wurde nicht geändert."
     }
   }
 }

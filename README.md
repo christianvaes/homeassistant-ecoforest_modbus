@@ -23,6 +23,8 @@ Features:
   an alarm when something is wrong.
 - **Counters**: running hours, number of starts, and the energy of the last
   12 months.
+- **Control**: hot water temperature, hot water on or off, and the heat pump
+  off, on or in emergency mode.
 
 Unofficial, not affiliated with Ecoforest. Use at your own risk.
 
@@ -44,7 +46,9 @@ You also need a small box that connects the heat pump to your network (a
 gateway). Tested with the **Waveshare RS485 TO POE ETH (B)**. Similar
 gateways should work too.
 
-Cooling has not been tested yet. That happens in the first summer.
+Control was tested on the same heat pump: hot water temperature, hot water
+on and off, and the heat pump on and off. Emergency and cooling have not been
+tested yet. Cooling is tested in the first summer.
 
 Have another model? Open an issue with the diagnostics (see
 [Troubleshooting](#troubleshooting)).
@@ -99,7 +103,8 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 | EER | The same for cooling. Unknown while it is not cooling |
 | Seasonal performance factor | How efficient it was over the year, as the heat pump shows on its display |
 | Compressor speed | In rpm, 0 when the compressor is off |
-| Activity | Idle, Heating, Hot water or Cooling |
+| Activity | What it does right now: Idle, Heating, Hot water or Cooling |
+| Operating mode | What it may do: Heat or Cool. It only heats or cools when the thermostat asks for it |
 
 | Binary sensor | What it shows |
 |---|---|
@@ -108,12 +113,22 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 | Diagnostic sensor | What it shows |
 |---|---|
 | Source pressure | Pressure of the circuit to the air unit or ground loop, in bar |
-| Season | Summer or Winter, the program the heat pump runs in |
 | Compressor hours | Total running hours |
 | Compressor starts | Total number of starts |
 | Heat delivered, last 12 months | In kWh, as counted by the heat pump |
 | Cooling delivered, last 12 months | In kWh, as counted by the heat pump |
 | Electricity used, last 12 months | In kWh, as counted by the heat pump |
+
+## Controlling the heat pump
+
+| Entity | What you can do |
+|---|---|
+| Hot water | Set the tank temperature (0 to 82 °C). Turn hot water on or off |
+| Heat pump | Off, On or Emergency, the same choices as in the app of Ecoforest. You find it under *Configuration* |
+
+Your thermostat and app keep working. The last change wins. If the app uses
+energy prices, it sets the hot water temperature again at the next price
+change.
 
 ## Data updates
 
@@ -121,13 +136,15 @@ The values update every 5 seconds.
 
 ## Known limitations
 
-- You can only read the heat pump. Changing temperatures or the heating curve
-  is planned.
+- The heating curve, cooling and preheating cannot be set yet.
 - Only the direct heating group (DG1) is shown. The mixing groups SG2 to SG4 are not.
 - The heat pump counts energy per month in steps of 100 kWh and has no total
   that only goes up. So there is no sensor for the Energy dashboard yet.
 - The room temperature is not available. It is measured by the thermostat, not
   by the heat pump.
+- Connect only one Modbus program to the gateway at a time. The gateway sends
+  every answer to every program that is connected, so two programs disturb
+  each other. A thermostat on the other port of the heat pump is not affected.
 
 ## Troubleshooting
 

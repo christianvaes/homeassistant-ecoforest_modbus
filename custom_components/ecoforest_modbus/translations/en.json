@@ -64,6 +64,16 @@
         "name": "Alarm"
       }
     },
+    "select": {
+      "heat_pump": {
+        "name": "Heat pump",
+        "state": {
+          "emergency": "Emergency",
+          "off": "Off",
+          "on": "On"
+        }
+      }
+    },
     "sensor": {
       "activity": {
         "name": "Activity",
@@ -110,6 +120,13 @@
       "hot_water_temperature": {
         "name": "Hot water temperature"
       },
+      "operating_mode": {
+        "name": "Operating mode",
+        "state": {
+          "cool": "Cool",
+          "heat": "Heat"
+        }
+      },
       "outdoor_temperature": {
         "name": "Outdoor temperature"
       },
@@ -118,13 +135,6 @@
       },
       "return_temperature": {
         "name": "Return temperature"
-      },
-      "season": {
-        "name": "Season",
-        "state": {
-          "summer": "Summer",
-          "winter": "Winter"
-        }
       },
       "seasonal_performance_factor": {
         "name": "Seasonal performance factor"
@@ -141,14 +151,28 @@
       "supply_temperature": {
         "name": "Supply temperature"
       }
+    },
+    "water_heater": {
+      "hot_water": {
+        "name": "Hot water"
+      }
     }
   },
   "exceptions": {
     "cannot_connect": {
       "message": "The heat pump does not answer. Check that the gateway is on and reachable."
     },
+    "hot_water_out_of_range": {
+      "message": "The hot water temperature must be between {min} and {max} °C."
+    },
     "link_in_use": {
       "message": "Another integration already uses this gateway with different settings."
+    },
+    "not_applied": {
+      "message": "The heat pump answered, but did not take the new value."
+    },
+    "write_failed": {
+      "message": "The heat pump does not answer, so the setting was not changed."
     }
   }
 }

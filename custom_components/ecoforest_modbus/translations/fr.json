@@ -62,8 +62,17 @@
     "cannot_connect": {
       "message": "La pompe à chaleur ne répond pas. Vérifiez que la passerelle est allumée et joignable."
     },
+    "hot_water_out_of_range": {
+      "message": "La température de l'eau chaude doit être comprise entre {min} et {max} °C."
+    },
     "link_in_use": {
       "message": "Une autre intégration utilise déjà cette passerelle avec d'autres réglages."
+    },
+    "not_applied": {
+      "message": "La pompe à chaleur a répondu, mais n'a pas pris la nouvelle valeur."
+    },
+    "write_failed": {
+      "message": "La pompe à chaleur ne répond pas, le réglage n'a donc pas été modifié."
     }
   }
 }

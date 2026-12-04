@@ -32,7 +32,7 @@ EXPECTED = {
     "seasonal_performance_factor": "5.1",
     "compressor_speed": "3472",
     "activity": "heating",
-    "season": "winter",
+    "operating_mode": "heat",
     "compressor_hours": "8569",
     "compressor_starts": "6617",
     "heat_delivered_last_12_months": "10400",
@@ -41,7 +41,6 @@ EXPECTED = {
 }
 DIAGNOSTIC = {
     "source_pressure",
-    "season",
     "compressor_hours",
     "compressor_starts",
     "heat_delivered_last_12_months",
@@ -96,7 +95,7 @@ async def test_values_the_heat_pump_does_not_give_are_unknown(
     await _next_poll(hass, freezer)
 
     assert hass.states.get(f"{PREFIX}cop").state == STATE_UNKNOWN
-    assert hass.states.get(f"{PREFIX}season").state == STATE_UNKNOWN
+    assert hass.states.get(f"{PREFIX}operating_mode").state == STATE_UNKNOWN
     assert hass.states.get(f"{PREFIX}outdoor_temperature").state == "8.8"
 
 
@@ -112,3 +111,28 @@ async def test_alarm_follows_the_heat_pump(
     await _next_poll(hass, freezer)
 
     assert hass.states.get(ALARM).state == STATE_ON
+
+
+async def test_the_season_sensor_of_0_1_is_removed(
+    hass: HomeAssistant,
+    heat_pump: MockModbusUnit,
+    mock_config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    mock_config_entry.add_to_hass(hass)
+    entity_registry.async_get_or_create(
+        "sensor",
+        "ecoforest_modbus",
+        f"{mock_config_entry.entry_id}-season",
+        config_entry=mock_config_entry,
+    )
+
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert (
+        entity_registry.async_get_entity_id(
+            "sensor", "ecoforest_modbus", f"{mock_config_entry.entry_id}-season"
+        )
+        is None
+    )

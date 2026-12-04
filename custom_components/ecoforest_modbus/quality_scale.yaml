@@ -27,7 +27,7 @@ rules:
     comment: No custom triggers.
   entity-event-setup:
     status: exempt
-    comment: Entities only read coordinator data and subscribe to nothing else.
+    comment: Entities use coordinator data and subscribe to nothing else.
   entity-unique-id:
     status: done
     comment: The controller has no serial number to read, so the config entry id names the entities.
@@ -41,8 +41,8 @@ rules:
 
   # Silver
   action-exceptions:
-    status: exempt
-    comment: No actions and only read-only platforms.
+    status: done
+    comment: A setting out of range, a heat pump that does not answer and a value that does not read back each raise a translated error.
   config-entry-unloading: done
   docs-configuration-parameters:
     status: exempt
@@ -51,7 +51,9 @@ rules:
   entity-unavailable: done
   integration-owner: done
   log-when-unavailable: done
-  parallel-updates: done
+  parallel-updates:
+    status: done
+    comment: 0 for the read-only platforms, 1 for the platforms that write.
   reauthentication-flow:
     status: exempt
     comment: Modbus has no authentication.

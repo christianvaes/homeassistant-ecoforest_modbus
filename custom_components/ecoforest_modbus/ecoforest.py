@@ -11,14 +11,20 @@ The addresses come from the Ecoforest "Quick guide to Modbus communications"
 for the ecoGEO 1-6, 1-9, 3-12 and 5-22 kW units and from measurements on an
 ecoGEO B4 3-12 (firmware 0.4.52). Analog values are tenths, so 251 is 25.1.
 
-Only function codes 1 (read coils) and 3 (read holding registers) are used.
-Nothing is ever written.
+Reading uses function codes 1 (coils) and 3 (holding registers). Writing uses
+5 (one coil) and 6 (one register), and only for the few settings in
+``WRITABLE``. Ecoforest documents bus registers for control, which need "BMS
+remote control" on. These are the settings the thermostat and app of
+Ecoforest change themselves. They work with BMS remote control off, so the
+thermostat stays in charge (tested on an ecoGEO B4 3-12, firmware 0.4.52).
 """
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import IntEnum, StrEnum
+from typing import Literal
 
 from modbus_connection import ModbusSerialParams, ModbusUnit
 
@@ -63,15 +69,47 @@ class Activity(StrEnum):
     COOLING = "cooling"
 
 
-class Season(StrEnum):
-    """The program the heat pump runs in."""
+class OperatingMode(StrEnum):
+    """What the heat pump may do when there is demand: heat or cool.
 
-    SUMMER = "summer"
-    WINTER = "winter"
+    Ecoforest calls these the winter and summer program.
+    """
+
+    HEAT = "heat"
+    COOL = "cool"
+
+
+class HeatPumpMode(IntEnum):
+    """The main switch of the heat pump, as the app of Ecoforest shows it."""
+
+    OFF = 0
+    ON = 1
+    EMERGENCY = 2
+
+
+HOT_WATER_MIN = 0.0
+HOT_WATER_MAX = 82.0
+"""The range the app of Ecoforest offers for the hot water setpoint."""
+
+Space = Literal["holding", "coil"]
+
+HOT_WATER_SETPOINT: tuple[Space, int] = ("holding", 17)
+HOT_WATER_ENABLED: tuple[Space, int] = ("coil", 106)
+HEAT_PUMP_MODE: tuple[Space, int] = ("holding", 5058)
+
+WRITABLE = frozenset({HOT_WATER_SETPOINT, HOT_WATER_ENABLED, HEAT_PUMP_MODE})
+"""The only addresses this integration ever writes. Anything else is refused."""
+
+READ_BACK_RETRY = 1.0
+"""Seconds before reading back a second time. In tests the controller held a new value at once."""
 
 
 class NotEcoforestError(Exception):
     """The device answers, but not like an Ecoforest ecoGEO."""
+
+
+class NotAppliedError(Exception):
+    """The heat pump answered the write, but does not hold the new value."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -82,6 +120,8 @@ class Reading:
     supply_temperature: float | None
     return_temperature: float | None
     hot_water_temperature: float | None
+    hot_water_setpoint: float | None
+    hot_water_enabled: bool
     source_in_temperature: float | None
     source_out_temperature: float | None
     heating_pressure: float | None
@@ -99,7 +139,8 @@ class Reading:
     cooling_last_12_months: int
     electricity_last_12_months: int
     activity: Activity
-    season: Season | None
+    operating_mode: OperatingMode | None
+    heat_pump_mode: HeatPumpMode | None
     alarm: bool
     firmware: str
 
@@ -141,6 +182,14 @@ def _ratio(value: int) -> float | None:
     return value / 10 if value else None
 
 
+def _heat_pump_mode(value: int) -> HeatPumpMode | None:
+    """Map the mode register; a value Ecoforest does not document is unknown."""
+    try:
+        return HeatPumpMode(value)
+    except ValueError:
+        return None
+
+
 def _firmware(parts: list[int]) -> str:
     return ".".join(str(part) for part in parts)
 
@@ -174,13 +223,15 @@ async def async_read(unit: ModbusUnit) -> Reading:
     coils = await _async_coils(unit, *COIL_BLOCK)
 
     summer, winter = coils[127], coils[128]
-    season = Season.SUMMER if summer else Season.WINTER if winter else None
+    mode = OperatingMode.COOL if summer else OperatingMode.HEAT if winter else None
     return Reading(
         source_out_temperature=_temperature(holding[1]),
         source_in_temperature=_temperature(holding[2]),
         supply_temperature=_temperature(holding[3]),
         return_temperature=_temperature(holding[4]),
         hot_water_temperature=_temperature(holding[8]),
+        hot_water_setpoint=_temperature(holding[17]),
+        hot_water_enabled=coils[106],
         outdoor_temperature=_temperature(holding[11]),
         source_pressure=_pressure(holding[13]),
         heating_pressure=_pressure(holding[14]),
@@ -200,8 +251,38 @@ async def async_read(unit: ModbusUnit) -> Reading:
         # Coil 50 is 1 while there is no alarm.
         alarm=not coils[50],
         activity=_activity(hot_water=coils[58], zone=coils[60], summer=summer),
-        season=season,
+        operating_mode=mode,
+        heat_pump_mode=_heat_pump_mode(holding[5058]),
     )
+
+
+async def _async_read_one(unit: ModbusUnit, space: Space, address: int) -> int:
+    if space == "holding":
+        return (await unit.read_holding_registers(address, 1))[0]
+    return int((await unit.read_coils(address, 1))[0])
+
+
+async def async_write(unit: ModbusUnit, target: tuple[Space, int], value: int) -> None:
+    """Write one setting and check that the heat pump holds it.
+
+    ``value`` is the raw register value, or 0 and 1 for a coil. Only addresses
+    in ``WRITABLE`` are written; any other raises ``ValueError`` before a
+    request is sent. Raises ``NotAppliedError`` if the value does not read
+    back, and ``ModbusError`` if the heat pump does not answer.
+    """
+    if target not in WRITABLE:
+        raise ValueError(f"{target} is not writable")
+    space, address = target
+    if space == "holding":
+        await unit.write_register(address, value)
+    else:
+        await unit.write_coil(address, bool(value))
+    for attempt in range(2):
+        if attempt:
+            await asyncio.sleep(READ_BACK_RETRY)
+        if await _async_read_one(unit, space, address) == value:
+            return
+    raise NotAppliedError(f"{space} {address} did not take {value}")
 
 
 async def async_probe(unit: ModbusUnit) -> str:

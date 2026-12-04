@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 from modbus_connection import ModbusSerialParams
-from modbus_connection.mock import MockModbusUnit, ReadEvent
+from modbus_connection.mock import MockModbusUnit, ReadEvent, WriteEvent
 import pytest
 
 from custom_components.ecoforest_modbus.ecoforest import (
+    HEAT_PUMP_MODE,
+    HOT_WATER_ENABLED,
+    HOT_WATER_SETPOINT,
     Activity,
+    HeatPumpMode,
+    NotAppliedError,
     NotEcoforestError,
-    Season,
+    OperatingMode,
     async_probe,
     async_read,
     async_read_dump,
+    async_write,
     modbus_params,
 )
 
@@ -26,6 +32,8 @@ async def test_reading_matches_the_capture(heat_pump: MockModbusUnit) -> None:
     assert reading.supply_temperature == 25.1
     assert reading.return_temperature == 22.0
     assert reading.hot_water_temperature == 45.4
+    assert reading.hot_water_setpoint == 45.0
+    assert reading.hot_water_enabled is True
     assert reading.source_in_temperature == 3.0
     assert reading.source_out_temperature == -0.3
     assert reading.heating_pressure == 1.1
@@ -43,7 +51,8 @@ async def test_reading_matches_the_capture(heat_pump: MockModbusUnit) -> None:
     assert reading.cooling_last_12_months == 4300
     assert reading.electricity_last_12_months == 2800
     assert reading.activity is Activity.HEATING
-    assert reading.season is Season.WINTER
+    assert reading.operating_mode is OperatingMode.HEAT
+    assert reading.heat_pump_mode is HeatPumpMode.ON
     assert reading.alarm is False
     assert reading.firmware == "0.4.52"
 
@@ -113,15 +122,22 @@ async def test_activity_follows_the_demands(
 
 @pytest.mark.parametrize(
     ("summer", "winter", "expected"),
-    [(True, False, Season.SUMMER), (False, True, Season.WINTER), (False, False, None)],
+    [
+        (True, False, OperatingMode.COOL),
+        (False, True, OperatingMode.HEAT),
+        (False, False, None),
+    ],
 )
-async def test_season(
-    heat_pump: MockModbusUnit, summer: bool, winter: bool, expected: Season | None
+async def test_operating_mode(
+    heat_pump: MockModbusUnit,
+    summer: bool,
+    winter: bool,
+    expected: OperatingMode | None,
 ) -> None:
     heat_pump.coil[127] = summer
     heat_pump.coil[128] = winter
 
-    assert (await async_read(heat_pump)).season is expected
+    assert (await async_read(heat_pump)).operating_mode is expected
 
 
 async def test_alarm_is_on_when_the_no_alarm_coil_drops(
@@ -185,3 +201,70 @@ def test_the_gateway_is_a_serial_line_over_tcp() -> None:
     assert modbus_params("192.0.2.10", 502) == ModbusSerialParams(
         device="socket://192.0.2.10:502", baudrate=19200, stopbits=2
     )
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(0, HeatPumpMode.OFF), (2, HeatPumpMode.EMERGENCY), (3, None)],
+)
+async def test_heat_pump_mode(
+    heat_pump: MockModbusUnit, value: int, expected: HeatPumpMode | None
+) -> None:
+    heat_pump.holding[5058] = value
+
+    assert (await async_read(heat_pump)).heat_pump_mode is expected
+
+
+@pytest.mark.parametrize(
+    ("target", "value"),
+    [(HOT_WATER_SETPOINT, 500), (HOT_WATER_ENABLED, 0), (HEAT_PUMP_MODE, 0)],
+)
+async def test_a_setting_is_written_and_read_back(
+    heat_pump: MockModbusUnit, writes: list[WriteEvent], target: tuple, value: int
+) -> None:
+    await async_write(heat_pump, target, value)
+
+    space, address = target
+    assert [(e.register_type, e.address) for e in writes] == [(space, address)]
+    assert writes[0].function_code == (6 if space == "holding" else 5)
+
+
+async def test_any_other_address_is_refused_before_a_request(
+    heat_pump: MockModbusUnit, writes: list[WriteEvent]
+) -> None:
+    with pytest.raises(ValueError, match="not writable"):
+        await async_write(heat_pump, ("holding", 74), 0)
+
+    assert writes == []
+
+
+async def test_a_value_that_does_not_read_back_is_an_error(
+    heat_pump: MockModbusUnit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "custom_components.ecoforest_modbus.ecoforest.READ_BACK_RETRY", 0
+    )
+    heat_pump.on_write(lambda event: heat_pump.holding.__setitem__(17, 450))
+
+    with pytest.raises(NotAppliedError):
+        await async_write(heat_pump, HOT_WATER_SETPOINT, 500)
+
+
+async def test_a_value_that_reads_back_late_is_accepted(
+    heat_pump: MockModbusUnit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "custom_components.ecoforest_modbus.ecoforest.READ_BACK_RETRY", 0
+    )
+    read = heat_pump.read_holding_registers
+    first = [True]
+
+    async def late(address: int, count: int) -> list[int]:
+        if address == 17 and first:
+            first.clear()
+            return [450]
+        return await read(address, count)
+
+    monkeypatch.setattr(heat_pump, "read_holding_registers", late)
+
+    await async_write(heat_pump, HOT_WATER_SETPOINT, 500)

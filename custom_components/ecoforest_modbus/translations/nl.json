@@ -62,8 +62,17 @@
     "cannot_connect": {
       "message": "De warmtepomp antwoordt niet. Controleer of de gateway aan staat en bereikbaar is."
     },
+    "hot_water_out_of_range": {
+      "message": "De warmwatertemperatuur moet tussen {min} en {max} °C liggen."
+    },
     "link_in_use": {
       "message": "Een andere integratie gebruikt deze gateway al met andere instellingen."
+    },
+    "not_applied": {
+      "message": "De warmtepomp antwoordde, maar nam de nieuwe waarde niet over."
+    },
+    "write_failed": {
+      "message": "De warmtepomp antwoordt niet, dus de instelling is niet veranderd."
     }
   }
 }

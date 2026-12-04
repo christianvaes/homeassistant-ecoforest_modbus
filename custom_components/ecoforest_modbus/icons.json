@@ -1,5 +1,15 @@
 {
   "entity": {
+    "select": {
+      "heat_pump": {
+        "default": "mdi:heat-pump",
+        "state": {
+          "emergency": "mdi:alert",
+          "off": "mdi:power-off",
+          "on": "mdi:heat-pump"
+        }
+      }
+    },
     "sensor": {
       "activity": {
         "default": "mdi:heat-pump",
@@ -16,21 +26,44 @@
       "compressor_starts": {
         "default": "mdi:counter"
       },
+      "cooling_last_12_months": {
+        "default": "mdi:snowflake"
+      },
+      "cooling_output": {
+        "default": "mdi:snowflake"
+      },
       "cop": {
-        "default": "mdi:gauge"
+        "default": "mdi:speedometer"
       },
       "eer": {
-        "default": "mdi:gauge"
+        "default": "mdi:speedometer"
       },
-      "season": {
+      "electricity_last_12_months": {
+        "default": "mdi:power-plug"
+      },
+      "heat_last_12_months": {
+        "default": "mdi:heat-wave"
+      },
+      "heat_output": {
+        "default": "mdi:heat-wave"
+      },
+      "operating_mode": {
         "default": "mdi:sun-snowflake-variant",
         "state": {
-          "summer": "mdi:white-balance-sunny",
-          "winter": "mdi:snowflake"
+          "cool": "mdi:snowflake",
+          "heat": "mdi:fire"
         }
+      },
+      "power_consumption": {
+        "default": "mdi:power-plug"
       },
       "seasonal_performance_factor": {
         "default": "mdi:chart-line"
+      }
+    },
+    "water_heater": {
+      "hot_water": {
+        "default": "mdi:water-boiler"
       }
     }
   }
