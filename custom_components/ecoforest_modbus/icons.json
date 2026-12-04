@@ -10,9 +10,9 @@
         }
       },
       "operating_mode": {
-        "default": "mdi:sun-snowflake-variant",
+        "default": "mdi:thermostat",
         "state": {
-          "auto": "mdi:thermostat-auto",
+          "auto": "mdi:sun-snowflake-variant",
           "cool": "mdi:snowflake",
           "heat": "mdi:fire"
         }
@@ -64,7 +64,14 @@
     },
     "water_heater": {
       "hot_water": {
-        "default": "mdi:water-boiler"
+        "default": "mdi:water-boiler",
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "on": "mdi:water-boiler"
+            }
+          }
+        }
       }
     }
   }
