@@ -12,6 +12,8 @@ Fully local Home Assistant integration for [Ecoforest](https://ecoforest.com)
 ecoGEO heat pumps. It reads the heat pump directly over your home network,
 without the Ecoforest cloud.
 
+<img src="images/dashboard.png" alt="A dashboard with the heat output, power, temperatures, hot water, efficiency and the controls of the heat pump">
+
 Features:
 
 - **Temperatures and pressure**: outside, the water to and from your heating,
