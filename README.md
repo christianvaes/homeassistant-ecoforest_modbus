@@ -99,9 +99,9 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 | Power consumption | Electricity the heat pump uses right now, in W. Your installer decides whether the backup heater and the pumps count too |
 | Heat output | Heat it delivers right now, in W |
 | Cooling output | Cooling it delivers right now, in W |
-| COP | How efficient heating is right now: heat output divided by power consumption. A COP of 5 means 5 kW of heat from 1 kW of electricity. Unknown while the compressor is off |
-| EER | The same for cooling. Unknown while it is not cooling |
-| Seasonal performance factor | How efficient it was over the year, as the heat pump shows on its display |
+| Current heating efficiency (COP) | How efficient heating and hot water are right now: heat output divided by power consumption. A COP of 5 means 5 kW of heat from 1 kW of electricity. Unknown while the compressor is off |
+| Current cooling efficiency (EER) | The same for cooling. Unknown while it is not cooling |
+| Yearly efficiency (SPF) | How efficient it was over the year, as the heat pump shows on its display |
 | Compressor speed | In rpm, 0 when the compressor is off |
 | Activity | What it does right now: Idle, Heating, Hot water or Cooling |
 | Operating mode | What it may do: Heat or Cool. It only heats or cools when the thermostat asks for it |

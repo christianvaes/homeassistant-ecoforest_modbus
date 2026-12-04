@@ -27,9 +27,9 @@ EXPECTED = {
     "power_consumption": "1400",
     "heat_output": "8570",
     "cooling_output": "0",
-    "cop": "6.1",
-    "eer": STATE_UNKNOWN,
-    "seasonal_performance_factor": "5.1",
+    "current_heating_efficiency_cop": "6.1",
+    "current_cooling_efficiency_eer": STATE_UNKNOWN,
+    "yearly_efficiency_spf": "5.1",
     "compressor_speed": "3472",
     "activity": "heating",
     "operating_mode": "heat",
@@ -94,7 +94,10 @@ async def test_values_the_heat_pump_does_not_give_are_unknown(
 
     await _next_poll(hass, freezer)
 
-    assert hass.states.get(f"{PREFIX}cop").state == STATE_UNKNOWN
+    assert (
+        hass.states.get(f"{PREFIX}current_heating_efficiency_cop").state
+        == STATE_UNKNOWN
+    )
     assert hass.states.get(f"{PREFIX}operating_mode").state == STATE_UNKNOWN
     assert hass.states.get(f"{PREFIX}outdoor_temperature").state == "8.8"
 

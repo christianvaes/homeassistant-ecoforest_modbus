@@ -100,10 +100,10 @@
         "name": "Cooling output"
       },
       "cop": {
-        "name": "COP"
+        "name": "Current heating efficiency (COP)"
       },
       "eer": {
-        "name": "EER"
+        "name": "Current cooling efficiency (EER)"
       },
       "electricity_last_12_months": {
         "name": "Electricity used, last 12 months"
@@ -137,7 +137,7 @@
         "name": "Return temperature"
       },
       "seasonal_performance_factor": {
-        "name": "Seasonal performance factor"
+        "name": "Yearly efficiency (SPF)"
       },
       "source_in_temperature": {
         "name": "Source in temperature"
