@@ -90,12 +90,12 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 | Sensor | What it shows |
 |---|---|
 | Outdoor temperature | The outdoor sensor of the heat pump |
-| Supply temperature | Water going to your floor heating or radiators |
-| Return temperature | Water coming back from them |
+| Heating supply temperature | Water going to your floor heating or radiators |
+| Heating return temperature | Water coming back from them |
 | Hot water temperature | The hot water tank |
-| Source in temperature | Fluid coming in from the air unit or ground loop |
-| Source out temperature | Fluid going back to it |
-| Heating pressure | Water pressure of the heating circuit, in bar. When it drops too low, the heating system needs topping up |
+| Brine in temperature | Brine coming in from the air unit or ground loop. Brine is the fluid that runs between the heat pump and its source |
+| Brine out temperature | Brine going back to it |
+| Heating circuit pressure | Water pressure of the heating circuit, in bar. When it drops too low, the heating system needs topping up |
 | Power consumption | Electricity the heat pump uses right now, in W. Your installer decides whether the backup heater and the pumps count too |
 | Heat output | Heat it delivers right now, in W |
 | Cooling output | Cooling it delivers right now, in W |
@@ -112,8 +112,8 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 
 | Diagnostic sensor | What it shows |
 |---|---|
-| Source pressure | Pressure of the circuit to the air unit or ground loop, in bar |
-| Compressor hours | Total running hours |
+| Brine pressure | Pressure of the brine circuit, in bar |
+| Compressor running hours | How many hours the compressor has run in total |
 | Compressor starts | Total number of starts |
 | Heat delivered, last 12 months | In kWh, as counted by the heat pump |
 | Cooling delivered, last 12 months | In kWh, as counted by the heat pump |

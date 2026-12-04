@@ -85,7 +85,7 @@
         }
       },
       "compressor_hours": {
-        "name": "Compressor hours"
+        "name": "Compressor running hours"
       },
       "compressor_speed": {
         "name": "Compressor speed"
@@ -115,7 +115,7 @@
         "name": "Heat output"
       },
       "heating_pressure": {
-        "name": "Heating pressure"
+        "name": "Heating circuit pressure"
       },
       "hot_water_temperature": {
         "name": "Hot water temperature"
@@ -134,22 +134,22 @@
         "name": "Power consumption"
       },
       "return_temperature": {
-        "name": "Return temperature"
+        "name": "Heating return temperature"
       },
       "seasonal_performance_factor": {
         "name": "Yearly efficiency (SPF)"
       },
       "source_in_temperature": {
-        "name": "Source in temperature"
+        "name": "Brine in temperature"
       },
       "source_out_temperature": {
-        "name": "Source out temperature"
+        "name": "Brine out temperature"
       },
       "source_pressure": {
-        "name": "Source pressure"
+        "name": "Brine pressure"
       },
       "supply_temperature": {
-        "name": "Supply temperature"
+        "name": "Heating supply temperature"
       }
     },
     "water_heater": {
