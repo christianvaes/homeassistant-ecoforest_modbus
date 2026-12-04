@@ -68,6 +68,7 @@
         "state_attributes": {
           "operation_mode": {
             "state": {
+              "off": "mdi:water-boiler-off",
               "on": "mdi:water-boiler"
             }
           }
