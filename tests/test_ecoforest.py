@@ -10,6 +10,7 @@ from custom_components.ecoforest_modbus.ecoforest import (
     HEAT_PUMP_MODE,
     HOT_WATER_ENABLED,
     HOT_WATER_SETPOINT,
+    OPERATING_MODE,
     Activity,
     HeatPumpMode,
     NotAppliedError,
@@ -121,21 +122,18 @@ async def test_activity_follows_the_demands(
 
 
 @pytest.mark.parametrize(
-    ("summer", "winter", "expected"),
+    ("value", "expected"),
     [
-        (True, False, OperatingMode.COOL),
-        (False, True, OperatingMode.HEAT),
-        (False, False, None),
+        (0, OperatingMode.HEAT),
+        (1, OperatingMode.COOL),
+        (2, OperatingMode.AUTO),
+        (3, None),
     ],
 )
 async def test_operating_mode(
-    heat_pump: MockModbusUnit,
-    summer: bool,
-    winter: bool,
-    expected: OperatingMode | None,
+    heat_pump: MockModbusUnit, value: int, expected: OperatingMode | None
 ) -> None:
-    heat_pump.coil[127] = summer
-    heat_pump.coil[128] = winter
+    heat_pump.holding[5024] = value
 
     assert (await async_read(heat_pump)).operating_mode is expected
 
@@ -217,7 +215,12 @@ async def test_heat_pump_mode(
 
 @pytest.mark.parametrize(
     ("target", "value"),
-    [(HOT_WATER_SETPOINT, 500), (HOT_WATER_ENABLED, 0), (HEAT_PUMP_MODE, 0)],
+    [
+        (HOT_WATER_SETPOINT, 500),
+        (HOT_WATER_ENABLED, 0),
+        (HEAT_PUMP_MODE, 0),
+        (OPERATING_MODE, 2),
+    ],
 )
 async def test_a_setting_is_written_and_read_back(
     heat_pump: MockModbusUnit, writes: list[WriteEvent], target: tuple, value: int

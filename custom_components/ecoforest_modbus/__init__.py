@@ -6,7 +6,6 @@ from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
-from homeassistant.helpers import entity_registry as er
 
 from .const import CONF_UNIT_ID, DOMAIN
 from .coordinator import EcoforestConfigEntry, EcoforestCoordinator
@@ -30,7 +29,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) ->
         raise ConfigEntryError(
             translation_domain=DOMAIN, translation_key="link_in_use"
         ) from err
-    _remove_season_sensor(hass, entry)
     coordinator = EcoforestCoordinator(hass, entry, unit)
     # No answer raises ConfigEntryNotReady, so Home Assistant tries again later.
     await coordinator.async_config_entry_first_refresh()
@@ -41,12 +39,3 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) ->
 async def async_unload_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
     """Stop polling; the Modbus integration closes the connection."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
-
-
-def _remove_season_sensor(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
-    """Remove the Season sensor of 0.1. Operating mode replaced it in 0.2."""
-    registry = er.async_get(hass)
-    if entity_id := registry.async_get_entity_id(
-        Platform.SENSOR, DOMAIN, f"{entry.entry_id}-season"
-    ):
-        registry.async_remove(entity_id)

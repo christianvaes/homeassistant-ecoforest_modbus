@@ -8,6 +8,14 @@
           "off": "mdi:power-off",
           "on": "mdi:heat-pump"
         }
+      },
+      "operating_mode": {
+        "default": "mdi:sun-snowflake-variant",
+        "state": {
+          "auto": "mdi:thermostat-auto",
+          "cool": "mdi:snowflake",
+          "heat": "mdi:fire"
+        }
       }
     },
     "sensor": {
@@ -46,13 +54,6 @@
       },
       "heat_output": {
         "default": "mdi:heat-wave"
-      },
-      "operating_mode": {
-        "default": "mdi:sun-snowflake-variant",
-        "state": {
-          "cool": "mdi:snowflake",
-          "heat": "mdi:fire"
-        }
       },
       "power_consumption": {
         "default": "mdi:power-plug"

@@ -23,8 +23,8 @@ Features:
   an alarm when something is wrong.
 - **Counters**: running hours, number of starts, and the energy of the last
   12 months.
-- **Control**: hot water temperature, hot water on or off, and the heat pump
-  off, on or in emergency mode.
+- **Control**: hot water temperature, hot water on or off, the heat pump
+  off, on or in emergency mode, and heat, cool or auto.
 
 Unofficial, not affiliated with Ecoforest. Use at your own risk.
 
@@ -104,7 +104,6 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 | Yearly efficiency (SPF) | How efficient it was over the year, as the heat pump shows on its display |
 | Compressor speed | In rpm, 0 when the compressor is off |
 | Activity | What it does right now: Idle, Heating, Hot water or Cooling |
-| Operating mode | What it may do: Heat or Cool. It only heats or cools when the thermostat asks for it |
 
 | Binary sensor | What it shows |
 |---|---|
@@ -123,8 +122,9 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 
 | Entity | What you can do |
 |---|---|
-| Hot water | Set the tank temperature (0 to 82 °C). Turn hot water off or on with the choice Off or Heat pump |
+| Hot water | Set the tank temperature (0 to 82 °C). Turn hot water on or off |
 | Heat pump | Off, On or Emergency, the same choices as in the app of Ecoforest |
+| Operating mode | Heat, Cool or Auto, the same as Verwarming, Koeling and Auto Wp in the app. With Auto the heat pump switches by itself on the outdoor temperature. It only heats or cools when the thermostat asks for it |
 
 Your thermostat and app keep working. The last change wins. If the app uses
 energy prices, it sets the hot water temperature again at the next price
@@ -136,7 +136,7 @@ The values update every 5 seconds.
 
 ## Known limitations
 
-- The heating curve, cooling and preheating cannot be set yet.
+- The heating curve, the cooling temperature and preheating cannot be set yet.
 - Only the direct heating group (DG1) is shown. The mixing groups SG2 to SG4 are not.
 - The heat pump counts energy per month in steps of 100 kWh and has no total
   that only goes up. So there is no sensor for the Energy dashboard yet.

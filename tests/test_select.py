@@ -67,3 +67,34 @@ async def test_an_undocumented_mode_is_unknown(
     await hass.async_block_till_done()
 
     assert hass.states.get(HEAT_PUMP).state == STATE_UNKNOWN
+
+
+MODE = "select.ecoforest_ecogeo_operating_mode"
+
+
+async def test_operating_mode_shows_what_is_set(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    state = hass.states.get(MODE)
+
+    assert state.state == "heat"
+    assert state.attributes[ATTR_OPTIONS] == ["heat", "cool", "auto"]
+
+
+@pytest.mark.parametrize(("option", "value"), [("cool", 1), ("auto", 2)])
+async def test_operating_mode_writes_the_register(
+    hass: HomeAssistant,
+    loaded_entry: MockConfigEntry,
+    writes: list[WriteEvent],
+    option: str,
+    value: int,
+) -> None:
+    await hass.services.async_call(
+        SELECT,
+        SERVICE_SELECT_OPTION,
+        {ATTR_ENTITY_ID: MODE, ATTR_OPTION: option},
+        blocking=True,
+    )
+
+    assert [(e.address, e.values) for e in writes] == [(5024, [value])]
+    assert hass.states.get(MODE).state == option

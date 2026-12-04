@@ -72,6 +72,14 @@
           "off": "Off",
           "on": "On"
         }
+      },
+      "operating_mode": {
+        "name": "Operating mode",
+        "state": {
+          "auto": "Auto",
+          "cool": "Cool",
+          "heat": "Heat"
+        }
       }
     },
     "sensor": {
@@ -120,13 +128,6 @@
       "hot_water_temperature": {
         "name": "Hot water temperature"
       },
-      "operating_mode": {
-        "name": "Operating mode",
-        "state": {
-          "cool": "Cool",
-          "heat": "Heat"
-        }
-      },
       "outdoor_temperature": {
         "name": "Outdoor temperature"
       },
@@ -154,7 +155,11 @@
     },
     "water_heater": {
       "hot_water": {
-        "name": "Hot water"
+        "name": "Hot water",
+        "state": {
+          "off": "Off",
+          "on": "On"
+        }
       }
     }
   },

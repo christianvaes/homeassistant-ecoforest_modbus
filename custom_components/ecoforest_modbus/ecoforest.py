@@ -22,8 +22,10 @@ thermostat stays in charge (tested on an ecoGEO B4 3-12, firmware 0.4.52).
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
+from types import MappingProxyType
 from typing import Literal
 
 from modbus_connection import ModbusSerialParams, ModbusUnit
@@ -70,13 +72,23 @@ class Activity(StrEnum):
 
 
 class OperatingMode(StrEnum):
-    """What the heat pump may do when there is demand: heat or cool.
+    """What the heat pump may do when there is demand: heat, cool, or choose.
 
-    Ecoforest calls these the winter and summer program.
+    The app of Ecoforest calls these Verwarming, Koeling and Auto Wp. With
+    Auto the heat pump switches between heat and cool on the outdoor
+    temperature by itself.
     """
 
     HEAT = "heat"
     COOL = "cool"
+    AUTO = "auto"
+
+
+OPERATING_MODE_VALUES: Mapping[OperatingMode, int] = MappingProxyType(
+    {OperatingMode.HEAT: 0, OperatingMode.COOL: 1, OperatingMode.AUTO: 2}
+)
+"""Register 5024. Not in the Ecoforest guide: found and tested on an ecoGEO B4."""
+_OPERATING_MODES = {value: mode for mode, value in OPERATING_MODE_VALUES.items()}
 
 
 class HeatPumpMode(IntEnum):
@@ -96,8 +108,11 @@ Space = Literal["holding", "coil"]
 HOT_WATER_SETPOINT: tuple[Space, int] = ("holding", 17)
 HOT_WATER_ENABLED: tuple[Space, int] = ("coil", 106)
 HEAT_PUMP_MODE: tuple[Space, int] = ("holding", 5058)
+OPERATING_MODE: tuple[Space, int] = ("holding", 5024)
 
-WRITABLE = frozenset({HOT_WATER_SETPOINT, HOT_WATER_ENABLED, HEAT_PUMP_MODE})
+WRITABLE = frozenset(
+    {HOT_WATER_SETPOINT, HOT_WATER_ENABLED, HEAT_PUMP_MODE, OPERATING_MODE}
+)
 """The only addresses this integration ever writes. Anything else is refused."""
 
 READ_BACK_RETRY = 1.0
@@ -182,6 +197,11 @@ def _ratio(value: int) -> float | None:
     return value / 10 if value else None
 
 
+def _operating_mode(value: int) -> OperatingMode | None:
+    """Map the operating mode register; an unknown value is unknown."""
+    return _OPERATING_MODES.get(value)
+
+
 def _heat_pump_mode(value: int) -> HeatPumpMode | None:
     """Map the mode register; a value Ecoforest does not document is unknown."""
     try:
@@ -222,8 +242,7 @@ async def async_read(unit: ModbusUnit) -> Reading:
         holding.update(await _async_holding(unit, first, last))
     coils = await _async_coils(unit, *COIL_BLOCK)
 
-    summer, winter = coils[127], coils[128]
-    mode = OperatingMode.COOL if summer else OperatingMode.HEAT if winter else None
+    summer = coils[127]
     return Reading(
         source_out_temperature=_temperature(holding[1]),
         source_in_temperature=_temperature(holding[2]),
@@ -251,7 +270,7 @@ async def async_read(unit: ModbusUnit) -> Reading:
         # Coil 50 is 1 while there is no alarm.
         alarm=not coils[50],
         activity=_activity(hot_water=coils[58], zone=coils[60], summer=summer),
-        operating_mode=mode,
+        operating_mode=_operating_mode(holding[5024]),
         heat_pump_mode=_heat_pump_mode(holding[5058]),
     )
 

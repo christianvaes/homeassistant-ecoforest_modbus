@@ -16,7 +16,6 @@ from homeassistant.components.water_heater import (
     DOMAIN as WATER_HEATER,
     SERVICE_SET_OPERATION_MODE,
     SERVICE_SET_TEMPERATURE,
-    STATE_HEAT_PUMP,
 )
 from homeassistant.const import (
     ATTR_ENTITY_ID,
@@ -24,6 +23,7 @@ from homeassistant.const import (
     SERVICE_TURN_OFF,
     SERVICE_TURN_ON,
     STATE_OFF,
+    STATE_ON,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -45,12 +45,12 @@ async def test_shows_the_tank(
 ) -> None:
     state = hass.states.get(HOT_WATER)
 
-    assert state.state == STATE_HEAT_PUMP
+    assert state.state == STATE_ON
     assert state.attributes[ATTR_CURRENT_TEMPERATURE] == 45.4
     assert state.attributes[ATTR_TEMPERATURE] == 45.0
     assert state.attributes[ATTR_MIN_TEMP] == 0
     assert state.attributes[ATTR_MAX_TEMP] == 82
-    assert state.attributes[ATTR_OPERATION_LIST] == [STATE_OFF, STATE_HEAT_PUMP]
+    assert state.attributes[ATTR_OPERATION_LIST] == [STATE_OFF, STATE_ON]
 
 
 async def test_set_temperature_writes_the_setpoint_and_shows_it_at_once(
@@ -72,7 +72,7 @@ async def test_turn_off_and_on(
     assert hass.states.get(HOT_WATER).state == STATE_OFF
 
     await _call(hass, SERVICE_TURN_ON)
-    assert hass.states.get(HOT_WATER).state == STATE_HEAT_PUMP
+    assert hass.states.get(HOT_WATER).state == STATE_ON
 
     assert [(e.address, e.values) for e in writes] == [(106, [False]), (106, [True])]
 
@@ -83,10 +83,8 @@ async def test_the_mode_choice_turns_hot_water_off_and_on(
     await _call(hass, SERVICE_SET_OPERATION_MODE, **{ATTR_OPERATION_MODE: STATE_OFF})
     assert hass.states.get(HOT_WATER).state == STATE_OFF
 
-    await _call(
-        hass, SERVICE_SET_OPERATION_MODE, **{ATTR_OPERATION_MODE: STATE_HEAT_PUMP}
-    )
-    assert hass.states.get(HOT_WATER).state == STATE_HEAT_PUMP
+    await _call(hass, SERVICE_SET_OPERATION_MODE, **{ATTR_OPERATION_MODE: STATE_ON})
+    assert hass.states.get(HOT_WATER).state == STATE_ON
 
     assert [(e.address, e.values) for e in writes] == [(106, [False]), (106, [True])]
 

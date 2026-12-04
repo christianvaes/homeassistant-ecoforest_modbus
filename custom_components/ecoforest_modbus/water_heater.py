@@ -6,12 +6,11 @@ from dataclasses import replace
 from typing import cast
 
 from homeassistant.components.water_heater import (
-    STATE_HEAT_PUMP,
     WaterHeaterEntity,
     WaterHeaterEntityDescription,
     WaterHeaterEntityFeature,
 )
-from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, STATE_ON, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -71,12 +70,12 @@ class EcoforestHotWater(EcoforestEntity, WaterHeaterEntity):
     @property
     def operation_list(self) -> list[str]:
         """Off or on, as a choice in the dialog of the entity."""
-        return [STATE_OFF, STATE_HEAT_PUMP]
+        return [STATE_OFF, STATE_ON]
 
     @property
     def current_operation(self) -> str:
-        """Heat pump while hot water is on, otherwise off."""
-        return STATE_HEAT_PUMP if self.coordinator.data.hot_water_enabled else STATE_OFF
+        """On while hot water is on, otherwise off."""
+        return STATE_ON if self.coordinator.data.hot_water_enabled else STATE_OFF
 
     async def async_set_temperature(self, **kwargs: object) -> None:
         """Set the hot water setpoint."""
@@ -98,7 +97,7 @@ class EcoforestHotWater(EcoforestEntity, WaterHeaterEntity):
         )
 
     async def async_set_operation_mode(self, operation_mode: str) -> None:
-        """Turn hot water off, or on with the heat pump."""
+        """Turn hot water off or on."""
         if operation_mode == STATE_OFF:
             await self.async_turn_off()
         else:
