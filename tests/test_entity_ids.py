@@ -36,6 +36,7 @@ ENTITY_IDS = [
     "sensor.ecoforest_ecogeo_heat_output",
     "sensor.ecoforest_ecogeo_heating_circuit_pressure",
     "sensor.ecoforest_ecogeo_heating_return_temperature",
+    "sensor.ecoforest_ecogeo_heating_supply_target",
     "sensor.ecoforest_ecogeo_heating_supply_temperature",
     "sensor.ecoforest_ecogeo_hot_water_temperature",
     "sensor.ecoforest_ecogeo_outdoor_temperature",

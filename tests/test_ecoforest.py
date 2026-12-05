@@ -31,6 +31,7 @@ async def test_reading_matches_the_capture(heat_pump: MockModbusUnit) -> None:
 
     assert reading.outdoor_temperature == 8.8
     assert reading.supply_temperature == 25.1
+    assert reading.target_supply_temperature == 37.3
     assert reading.return_temperature == 22.0
     assert reading.hot_water_temperature == 45.4
     assert reading.hot_water_setpoint == 45.0
@@ -62,7 +63,7 @@ async def test_a_poll_is_the_same_six_requests(heat_pump: MockModbusUnit) -> Non
     await async_read(heat_pump)
 
     assert heat_pump.read_events == [
-        ReadEvent("holding", 1, 30),
+        ReadEvent("holding", 1, 97),
         ReadEvent("holding", 202, 1),
         ReadEvent("holding", 5002, 82),
         ReadEvent("holding", 5144, 44),
@@ -76,8 +77,12 @@ async def test_a_sensor_that_is_not_fitted_has_no_value(
     heat_pump: MockModbusUnit, absent: float
 ) -> None:
     heat_pump.holding[8] = signed(absent)
+    heat_pump.holding[97] = signed(absent)
 
-    assert (await async_read(heat_pump)).hot_water_temperature is None
+    reading = await async_read(heat_pump)
+
+    assert reading.hot_water_temperature is None
+    assert reading.target_supply_temperature is None
 
 
 async def test_a_stopped_heat_pump_has_no_cop(heat_pump: MockModbusUnit) -> None:

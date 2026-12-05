@@ -18,6 +18,7 @@ ALARM = "binary_sensor.ecoforest_ecogeo_alarm"
 EXPECTED = {
     "outdoor_temperature": "8.8",
     "heating_supply_temperature": "25.1",
+    "heating_supply_target": "37.3",
     "heating_return_temperature": "22.0",
     "hot_water_temperature": "45.4",
     "brine_in_temperature": "3.0",

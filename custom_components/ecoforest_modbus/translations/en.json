@@ -151,6 +151,9 @@
       },
       "supply_temperature": {
         "name": "Heating supply temperature"
+      },
+      "target_supply_temperature": {
+        "name": "Heating supply target"
       }
     },
     "water_heater": {

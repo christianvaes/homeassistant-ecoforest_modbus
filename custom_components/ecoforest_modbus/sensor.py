@@ -102,6 +102,7 @@ def _last_12_months(
 SENSORS: tuple[EcoforestSensorDescription, ...] = (
     _temperature("outdoor_temperature", lambda r: r.outdoor_temperature),
     _temperature("supply_temperature", lambda r: r.supply_temperature),
+    _temperature("target_supply_temperature", lambda r: r.target_supply_temperature),
     _temperature("return_temperature", lambda r: r.return_temperature),
     _temperature("hot_water_temperature", lambda r: r.hot_water_temperature),
     _temperature("source_in_temperature", lambda r: r.source_in_temperature),

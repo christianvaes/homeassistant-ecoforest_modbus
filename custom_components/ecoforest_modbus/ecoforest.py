@@ -40,7 +40,7 @@ ABSENT_BELOW = -99.0
 """A sensor that is not fitted reads -99.9 or -999.9."""
 
 HOLDING_BLOCKS = (
-    (1, 30),
+    (1, 97),
     (202, 202),
     (5002, 5083),
     (5144, 5187),
@@ -133,6 +133,7 @@ class Reading:
 
     outdoor_temperature: float | None
     supply_temperature: float | None
+    target_supply_temperature: float | None
     return_temperature: float | None
     hot_water_temperature: float | None
     hot_water_setpoint: float | None
@@ -247,6 +248,9 @@ async def async_read(unit: ModbusUnit) -> Reading:
         source_out_temperature=_temperature(holding[1]),
         source_in_temperature=_temperature(holding[2]),
         supply_temperature=_temperature(holding[3]),
+        # The supply temperature the heating curve asks for right now. It
+        # stays the heating target while the heat pump cools.
+        target_supply_temperature=_temperature(holding[97]),
         return_temperature=_temperature(holding[4]),
         hot_water_temperature=_temperature(holding[8]),
         hot_water_setpoint=_temperature(holding[17]),

@@ -94,6 +94,7 @@ You get one device, *Ecoforest ecoGEO*, with these entities.
 | Outdoor temperature | The outdoor sensor of the heat pump |
 | Heating supply temperature | Water going to your floor heating or radiators |
 | Heating return temperature | Water coming back from them |
+| Heating supply target | The supply temperature the heating curve asks for right now: higher when it is colder outside, lower when it is warmer. Compare it with Heating supply temperature to see whether the heat pump reaches it |
 | Hot water temperature | The hot water tank |
 | Brine in temperature | Brine coming in from the air unit or ground loop. Brine is the fluid that runs between the heat pump and its source |
 | Brine out temperature | Brine going back to it |
@@ -132,6 +133,21 @@ Your thermostat and app keep working. The last change wins. If the app uses
 energy prices, it sets the hot water temperature again at the next price
 change.
 
+## Energy dashboard
+
+The heat pump has no kWh total that only goes up. Make one yourself with the
+Integral helper of Home Assistant:
+
+1. Go to **Settings**, **Devices & services**, **Helpers**, **Create helper**,
+   **Integral sensor**.
+2. Pick **Heat output** (or **Power consumption**) as input sensor.
+3. Set **Integration method** to **Left Riemann sum**, **Metric prefix** to **k** and
+   **Time unit** to **Hours**.
+4. Add the new sensor in the Energy dashboard.
+
+The heat pump reports 0 W in standby, so a kWh meter on the heat pump shows
+more than the Power consumption counter, mostly over hours when it is idle.
+
 ## Data updates
 
 The values update every 5 seconds.
@@ -141,7 +157,7 @@ The values update every 5 seconds.
 - The heating curve, the cooling temperature and preheating cannot be set yet.
 - Only the direct heating group (DG1) is shown. The mixing groups SG2 to SG4 are not.
 - The heat pump counts energy per month in steps of 100 kWh and has no total
-  that only goes up. So there is no sensor for the Energy dashboard yet.
+  that only goes up. For the Energy dashboard, see above.
 - The room temperature is not available. It is measured by the thermostat, not
   by the heat pump.
 - Connect only one Modbus program to the gateway at a time. The gateway sends

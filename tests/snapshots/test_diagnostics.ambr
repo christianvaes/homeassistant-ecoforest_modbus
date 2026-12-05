@@ -40,6 +40,7 @@
       'source_out_temperature': -0.3,
       'source_pressure': 1.4,
       'supply_temperature': 25.1,
+      'target_supply_temperature': 37.3,
     }),
     'registers': dict({
       'coil': dict({
