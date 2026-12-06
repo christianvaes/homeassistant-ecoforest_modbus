@@ -40,7 +40,7 @@ one is for Ecoforest stoves.
 | Heat pump | Status |
 |---|---|
 | ecoGEO B4 3-12 with an air unit | Tested |
-| Other ecoGEO 1-6, 1-9, 3-12 and 5-22, with an air unit or a ground loop | Reading should work. Control is only tested on the B4 |
+| Other ecoGEO 1-6, 1-9, 3-12 and 5-22, with an air unit or a ground loop | Should work |
 | ecoGEO HP and ecoAIR | Not supported |
 
 - **An RS485 to Ethernet gateway.** It connects the heat pump to your
