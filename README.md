@@ -46,11 +46,16 @@ one is for Ecoforest stoves.
 - **An RS485 to Ethernet gateway.** It connects the heat pump to your
   network. Tested with the **Waveshare RS485 TO POE ETH (B)**.
 - **Optional: an RS485 card** that you fit inside the heat pump. It adds a
-  second Modbus port. You only need it if the built-in port is already in use,
-  for example by a thermostat. Tested with the **Carel PCOS004850**.
+  second Modbus port. You only need it if the built-in port (J11 BMS2) is
+  already in use, for example by a thermostat. Tested with the **Carel
+  PCOS004850**.
 - **A fixed IP address for the gateway**, for example with a reservation in
   your router.
 - **Home Assistant 2026.12.0 or newer.**
+
+My [step-by-step guide](https://cvaes.nl/blog/local-control-of-my-ecoforest-heat-pump-with-modbus-and-home-assistant)
+shows how to fit the card, wire the gateway and set up the gateway and the
+heat pump.
 
 Cooling has not been tested yet. Have another model? Open an issue with the
 diagnostics (see [Troubleshooting](#troubleshooting)).
