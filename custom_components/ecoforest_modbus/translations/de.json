@@ -4,7 +4,7 @@
       "already_configured": "Diese Wärmepumpe ist bereits eingerichtet."
     },
     "error": {
-      "cannot_connect": "Keine Antwort von der Wärmepumpe. Prüfe die Adresse, ob das Gateway eingeschaltet ist und das Kabel zwischen Gateway und Wärmepumpe.",
+      "cannot_connect": "Keine Antwort von der Wärmepumpe. Prüfe die Adresse, ob das Gateway eingeschaltet ist und ob das Kabel zwischen Gateway und Wärmepumpe richtig angeschlossen ist.",
       "link_in_use": "Eine andere Integration nutzt dieses Gateway bereits mit anderen Einstellungen.",
       "not_ecoforest": "Unter dieser Adresse antwortet ein Gerät, aber es ist keine Ecoforest ecoGEO.",
       "unknown": "Etwas ist schiefgegangen. Das Protokoll enthält die Details."
@@ -58,6 +58,42 @@
       }
     }
   },
+  "entity": {
+    "select": {
+      "heat_pump": {
+        "state": {
+          "emergency": "Notbetrieb",
+          "off": "Aus",
+          "on": "Ein"
+        }
+      },
+      "operating_mode": {
+        "state": {
+          "auto": "Auto",
+          "cool": "Kühlen",
+          "heat": "Heizen"
+        }
+      }
+    },
+    "sensor": {
+      "activity": {
+        "state": {
+          "cooling": "Kühlbetrieb",
+          "heating": "Heizbetrieb",
+          "hot_water": "Warmwasser",
+          "idle": "Leerlauf"
+        }
+      }
+    },
+    "water_heater": {
+      "hot_water": {
+        "state": {
+          "off": "Aus",
+          "on": "Ein"
+        }
+      }
+    }
+  },
   "exceptions": {
     "cannot_connect": {
       "message": "Die Wärmepumpe antwortet nicht. Prüfe, ob das Gateway eingeschaltet und erreichbar ist."
@@ -72,7 +108,7 @@
       "message": "Die Wärmepumpe hat geantwortet, aber den neuen Wert nicht übernommen."
     },
     "write_failed": {
-      "message": "Die Wärmepumpe antwortet nicht, die Einstellung wurde nicht geändert."
+      "message": "Die Wärmepumpe antwortet nicht, daher wurde die Einstellung nicht geändert."
     }
   }
 }

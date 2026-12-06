@@ -2,9 +2,9 @@
 
 Home Assistant builds an entity id from the entity name in the language of
 the user for many languages, Dutch, German and French among them. Entity
-names are only in English, so the ids stay English and an automation shared
-between users works in every language. This test fails if a translated
-entity name or a renamed entity changes an id.
+names are only in English (states are translated), so the ids stay English
+and an automation shared between users works in every language. This test
+fails if a translated entity name or a renamed entity changes an id.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ ENTITY_IDS = [
 ]
 
 
-@pytest.mark.parametrize("language", ["en", "nl", "de", "fr"])
+@pytest.mark.parametrize("language", ["en", "nl", "de", "fr", "es"])
 async def test_entity_ids_are_english_in_every_language(
     hass: HomeAssistant,
     heat_pump: MockModbusUnit,

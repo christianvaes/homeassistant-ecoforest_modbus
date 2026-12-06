@@ -12,9 +12,15 @@ import pytest
 TRANSLATIONS = (
     Path(__file__).parent.parent / "custom_components/ecoforest_modbus/translations"
 )
-# Entity names and states stay English in every language.
+# Entity names stay English in every language, so entity ids stay English.
+# States are translated.
 TRANSLATED_SECTIONS = ("config", "exceptions")
 LANGUAGES = sorted(path.stem for path in TRANSLATIONS.glob("*.json"))
+
+
+def _load(language: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((TRANSLATIONS / f"{language}.json").read_text())
+    return data
 
 
 def _flatten(node: Any, prefix: str = "") -> dict[str, str]:
@@ -28,12 +34,28 @@ def _flatten(node: Any, prefix: str = "") -> dict[str, str]:
 
 
 def _texts(language: str) -> dict[str, str]:
-    data = json.loads((TRANSLATIONS / f"{language}.json").read_text())
+    data = _load(language)
     return _flatten({name: data[name] for name in TRANSLATED_SECTIONS})
 
 
+def _states(language: str) -> dict[str, str]:
+    entities = _load(language)["entity"]
+    return {key: value for key, value in _flatten(entities).items() if ".state." in key}
+
+
 def test_the_expected_languages_are_there() -> None:
-    assert LANGUAGES == ["de", "en", "fr", "nl"]
+    assert LANGUAGES == ["de", "en", "es", "fr", "nl"]
+
+
+@pytest.mark.parametrize("language", [lang for lang in LANGUAGES if lang != "en"])
+def test_language_translates_every_state(language: str) -> None:
+    assert _states(language).keys() == _states("en").keys()
+
+
+@pytest.mark.parametrize("language", [lang for lang in LANGUAGES if lang != "en"])
+def test_language_has_no_entity_names(language: str) -> None:
+    entities = _flatten(_load(language)["entity"])
+    assert not [key for key in entities if key.endswith(".name")]
 
 
 @pytest.mark.parametrize("language", [lang for lang in LANGUAGES if lang != "en"])

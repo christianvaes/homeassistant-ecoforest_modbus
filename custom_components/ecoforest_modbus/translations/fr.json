@@ -4,7 +4,7 @@
       "already_configured": "Cette pompe à chaleur est déjà configurée."
     },
     "error": {
-      "cannot_connect": "Pas de réponse de la pompe à chaleur. Vérifiez l'adresse, que la passerelle est allumée et le câble entre la passerelle et la pompe à chaleur.",
+      "cannot_connect": "Pas de réponse de la pompe à chaleur. Vérifiez l'adresse, que la passerelle est allumée et que le câble entre la passerelle et la pompe à chaleur est bien branché.",
       "link_in_use": "Une autre intégration utilise déjà cette passerelle avec d'autres réglages.",
       "not_ecoforest": "Un appareil répond à cette adresse, mais ce n'est pas une Ecoforest ecoGEO.",
       "unknown": "Une erreur s'est produite. Le journal contient les détails."
@@ -55,6 +55,42 @@
           }
         },
         "title": "Connexion à la pompe à chaleur"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "heat_pump": {
+        "state": {
+          "emergency": "Mode secours",
+          "off": "Désactivé",
+          "on": "Activé"
+        }
+      },
+      "operating_mode": {
+        "state": {
+          "auto": "Auto",
+          "cool": "Climatisation",
+          "heat": "Chauffage"
+        }
+      }
+    },
+    "sensor": {
+      "activity": {
+        "state": {
+          "cooling": "Rafraîchit",
+          "heating": "Chauffe",
+          "hot_water": "Eau chaude",
+          "idle": "Inactif"
+        }
+      }
+    },
+    "water_heater": {
+      "hot_water": {
+        "state": {
+          "off": "Désactivé",
+          "on": "Activé"
+        }
       }
     }
   },

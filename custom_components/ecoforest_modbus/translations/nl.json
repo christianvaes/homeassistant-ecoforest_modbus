@@ -58,6 +58,42 @@
       }
     }
   },
+  "entity": {
+    "select": {
+      "heat_pump": {
+        "state": {
+          "emergency": "Noodstatus",
+          "off": "Uitgeschakeld",
+          "on": "Ingeschakeld"
+        }
+      },
+      "operating_mode": {
+        "state": {
+          "auto": "Automatisch",
+          "cool": "Koelen",
+          "heat": "Verwarmen"
+        }
+      }
+    },
+    "sensor": {
+      "activity": {
+        "state": {
+          "cooling": "Koelen",
+          "heating": "Verwarmen",
+          "hot_water": "Warm water",
+          "idle": "Stand-by"
+        }
+      }
+    },
+    "water_heater": {
+      "hot_water": {
+        "state": {
+          "off": "Uit",
+          "on": "Aan"
+        }
+      }
+    }
+  },
   "exceptions": {
     "cannot_connect": {
       "message": "De warmtepomp antwoordt niet. Controleer of de gateway aan staat en bereikbaar is."

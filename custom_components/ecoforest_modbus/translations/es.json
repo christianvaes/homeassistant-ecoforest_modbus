@@ -1,0 +1,114 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Esta bomba de calor ya está configurada."
+    },
+    "error": {
+      "cannot_connect": "La bomba de calor no responde. Comprueba la dirección, que la pasarela esté encendida y que el cable entre la pasarela y la bomba de calor esté bien conectado.",
+      "link_in_use": "Otra integración ya usa esta pasarela con otros ajustes.",
+      "not_ecoforest": "Un dispositivo responde en esta dirección, pero no es una Ecoforest ecoGEO.",
+      "unknown": "Se ha producido un error. Consulta el registro para ver los detalles."
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "host": "Dirección IP de la pasarela"
+        },
+        "data_description": {
+          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor."
+        },
+        "description": "Cambia la dirección si la pasarela ha recibido una nueva.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Puerto",
+              "unit_id": "Dirección Modbus"
+            },
+            "data_description": {
+              "port": "El puerto TCP configurado en la pasarela. La guía de hardware usa 502.",
+              "unit_id": "La dirección en el menú BMS de la bomba de calor. El valor de fábrica es 17."
+            },
+            "name": "Avanzado"
+          }
+        },
+        "title": "Cambiar la conexión"
+      },
+      "user": {
+        "data": {
+          "host": "Dirección IP de la pasarela"
+        },
+        "data_description": {
+          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor. La encontrarás en tu router."
+        },
+        "description": "La bomba de calor se lee a través de una pasarela RS485 a Ethernet en el puerto BMS de la bomba de calor.",
+        "sections": {
+          "advanced": {
+            "data": {
+              "port": "Puerto",
+              "unit_id": "Dirección Modbus"
+            },
+            "data_description": {
+              "port": "El puerto TCP configurado en la pasarela. La guía de hardware usa 502.",
+              "unit_id": "La dirección en el menú BMS de la bomba de calor. El valor de fábrica es 17."
+            },
+            "name": "Avanzado"
+          }
+        },
+        "title": "Conectar con la bomba de calor"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "heat_pump": {
+        "state": {
+          "emergency": "Modo emergencia",
+          "off": "Apagado",
+          "on": "Encendido"
+        }
+      },
+      "operating_mode": {
+        "state": {
+          "auto": "Auto",
+          "cool": "Frío",
+          "heat": "Calor"
+        }
+      }
+    },
+    "sensor": {
+      "activity": {
+        "state": {
+          "cooling": "Refrigeración",
+          "heating": "Calefacción",
+          "hot_water": "Agua caliente",
+          "idle": "Inactivo"
+        }
+      }
+    },
+    "water_heater": {
+      "hot_water": {
+        "state": {
+          "off": "Apagado",
+          "on": "Encendido"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "La bomba de calor no responde. Comprueba que la pasarela esté encendida y accesible."
+    },
+    "hot_water_out_of_range": {
+      "message": "La temperatura del agua caliente debe estar entre {min} y {max} °C."
+    },
+    "link_in_use": {
+      "message": "Otra integración ya usa esta pasarela con otros ajustes."
+    },
+    "not_applied": {
+      "message": "La bomba de calor respondió, pero no aceptó el nuevo valor."
+    },
+    "write_failed": {
+      "message": "La bomba de calor no responde, así que el ajuste no se cambió."
+    }
+  }
+}

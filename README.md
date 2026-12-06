@@ -89,6 +89,10 @@ You can also start the setup with this button:
 
 You get one device, *Ecoforest ecoGEO*, with these entities.
 
+Entity ids stay English, so a shared automation works in every language.
+Names stay English too. States like Heating show in Dutch, German, French or
+Spanish.
+
 | Sensor | What it shows |
 |---|---|
 | Outdoor temperature | The outdoor sensor of the heat pump |
