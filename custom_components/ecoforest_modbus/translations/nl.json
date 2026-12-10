@@ -25,8 +25,8 @@
               "unit_id": "Modbus-adres"
             },
             "data_description": {
-              "port": "De TCP-poort die op de gateway is ingesteld. De hardwaregids gebruikt 502.",
-              "unit_id": "Het adres in het BMS-menu van de warmtepomp. De fabrieksinstelling is 17."
+              "port": "De TCP-poort die op de gateway is ingesteld.",
+              "unit_id": "Het adres in het BMS-menu van de warmtepomp."
             },
             "name": "Geavanceerd"
           }
@@ -48,8 +48,8 @@
               "unit_id": "Modbus-adres"
             },
             "data_description": {
-              "port": "De TCP-poort die op de gateway is ingesteld. De hardwaregids gebruikt 502.",
-              "unit_id": "Het adres in het BMS-menu van de warmtepomp. De fabrieksinstelling is 17."
+              "port": "De TCP-poort die op de gateway is ingesteld.",
+              "unit_id": "Het adres in het BMS-menu van de warmtepomp."
             },
             "name": "Geavanceerd"
           }

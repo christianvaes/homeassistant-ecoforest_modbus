@@ -25,8 +25,8 @@
               "unit_id": "Modbus address"
             },
             "data_description": {
-              "port": "The TCP port set on the gateway. The hardware guide uses 502.",
-              "unit_id": "The address in the BMS menu of the heat pump. The factory setting is 17."
+              "port": "The TCP port set on the gateway.",
+              "unit_id": "The address in the BMS menu of the heat pump."
             },
             "name": "Advanced"
           }
@@ -48,8 +48,8 @@
               "unit_id": "Modbus address"
             },
             "data_description": {
-              "port": "The TCP port set on the gateway. The hardware guide uses 502.",
-              "unit_id": "The address in the BMS menu of the heat pump. The factory setting is 17."
+              "port": "The TCP port set on the gateway.",
+              "unit_id": "The address in the BMS menu of the heat pump."
             },
             "name": "Advanced"
           }

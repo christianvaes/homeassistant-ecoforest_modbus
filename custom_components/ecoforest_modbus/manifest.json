@@ -12,5 +12,5 @@
   "issue_tracker": "https://github.com/christianvaes/homeassistant-ecoforest_modbus/issues",
   "loggers": ["modbus_connection", "tmodbus"],
   "requirements": [],
-  "version": "0.4.1"
+  "version": "0.4.2"
 }

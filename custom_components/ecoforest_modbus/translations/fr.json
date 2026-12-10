@@ -25,8 +25,8 @@
               "unit_id": "Adresse Modbus"
             },
             "data_description": {
-              "port": "Le port TCP réglé sur la passerelle. Le guide matériel utilise 502.",
-              "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur. Le réglage d'usine est 17."
+              "port": "Le port TCP réglé sur la passerelle.",
+              "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur."
             },
             "name": "Avancé"
           }
@@ -48,8 +48,8 @@
               "unit_id": "Adresse Modbus"
             },
             "data_description": {
-              "port": "Le port TCP réglé sur la passerelle. Le guide matériel utilise 502.",
-              "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur. Le réglage d'usine est 17."
+              "port": "Le port TCP réglé sur la passerelle.",
+              "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur."
             },
             "name": "Avancé"
           }

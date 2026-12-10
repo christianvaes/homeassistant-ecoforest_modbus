@@ -25,8 +25,8 @@
               "unit_id": "Modbus-Adresse"
             },
             "data_description": {
-              "port": "Der am Gateway eingestellte TCP-Port. Die Hardware-Anleitung verwendet 502.",
-              "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe. Die Werkseinstellung ist 17."
+              "port": "Der am Gateway eingestellte TCP-Port.",
+              "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe."
             },
             "name": "Erweitert"
           }
@@ -48,8 +48,8 @@
               "unit_id": "Modbus-Adresse"
             },
             "data_description": {
-              "port": "Der am Gateway eingestellte TCP-Port. Die Hardware-Anleitung verwendet 502.",
-              "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe. Die Werkseinstellung ist 17."
+              "port": "Der am Gateway eingestellte TCP-Port.",
+              "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe."
             },
             "name": "Erweitert"
           }

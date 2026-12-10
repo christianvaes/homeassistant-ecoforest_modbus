@@ -25,8 +25,8 @@
               "unit_id": "Dirección Modbus"
             },
             "data_description": {
-              "port": "El puerto TCP configurado en la pasarela. La guía de hardware usa 502.",
-              "unit_id": "La dirección en el menú BMS de la bomba de calor. El valor de fábrica es 17."
+              "port": "El puerto TCP configurado en la pasarela.",
+              "unit_id": "La dirección en el menú BMS de la bomba de calor."
             },
             "name": "Avanzado"
           }
@@ -48,8 +48,8 @@
               "unit_id": "Dirección Modbus"
             },
             "data_description": {
-              "port": "El puerto TCP configurado en la pasarela. La guía de hardware usa 502.",
-              "unit_id": "La dirección en el menú BMS de la bomba de calor. El valor de fábrica es 17."
+              "port": "El puerto TCP configurado en la pasarela.",
+              "unit_id": "La dirección en el menú BMS de la bomba de calor."
             },
             "name": "Avanzado"
           }
