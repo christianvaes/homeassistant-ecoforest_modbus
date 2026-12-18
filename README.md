@@ -2,6 +2,7 @@
 
 <!-- ha-marketplace:exclude-start -->
 [![Release](https://img.shields.io/github/v/release/christianvaes/homeassistant-ecoforest_modbus)](https://github.com/christianvaes/homeassistant-ecoforest_modbus/releases)
+[![Marketplace](https://img.shields.io/badge/Marketplace-default-41BDF5)](https://www.home-assistant.io/integrations/marketplace/)
 [![CI](https://github.com/christianvaes/homeassistant-ecoforest_modbus/actions/workflows/ci.yml/badge.svg)](https://github.com/christianvaes/homeassistant-ecoforest_modbus/actions/workflows/ci.yml)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-18BCF2)](https://www.home-assistant.io)
 [![Maintained](https://img.shields.io/badge/Maintained-yes-brightgreen)](https://github.com/christianvaes/homeassistant-ecoforest_modbus/commits/main)
@@ -69,7 +70,9 @@ diagnostics (see [Troubleshooting](#troubleshooting)).
    your GitHub account.
 2. Choose *Install*, check the version and choose *Install* again.
 3. The setup opens. Enter the IP address of the gateway and choose *Submit*.
-   Closed it? Add the integration later under *Settings → Devices & services*.
+   Closed it? Start the setup again with this button:
+
+[![Open your Home Assistant instance and start setting up Ecoforest Modbus.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=ecoforest_modbus)
 
 Leave the advanced settings as they are, unless you changed the port on the
 gateway or the address on the heat pump.
