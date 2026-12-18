@@ -65,9 +65,8 @@ diagnostics (see [Troubleshooting](#troubleshooting)).
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=christianvaes&repository=homeassistant-ecoforest_modbus&category=integration)
 
 1. Click the button above. Or open *Settings → Marketplace* and search for
-   *Ecoforest Modbus*. Not found yet? Choose *Add from link* and enter
-   `christianvaes/homeassistant-ecoforest_modbus`. The first time, Home
-   Assistant asks you to connect your GitHub account.
+   *Ecoforest Modbus*. The first time, Home Assistant asks you to connect
+   your GitHub account.
 2. Choose *Install*, check the version and choose *Install* again.
 3. The setup opens. Enter the IP address of the gateway and choose *Submit*.
    Closed it? Add the integration later under *Settings → Devices & services*.
