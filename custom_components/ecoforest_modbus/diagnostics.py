@@ -39,6 +39,21 @@ async def async_get_config_entry_diagnostics(
             "last_update_success": coordinator.last_update_success,
             "update_interval": str(coordinator.update_interval),
         },
-        "reading": asdict(coordinator.data),
+        # The last settings this integration changed, for an installer.
+        "writes": [
+            {
+                "time": write.time,
+                "register": str(write.change.target),
+                "old": write.change.old,
+                "new": write.change.new,
+                "outcome": write.outcome,
+            }
+            for write in coordinator.writes
+        ],
+        "reading": {
+            **asdict(coordinator.data),
+            # Named, as a plain tuple would show as [true, false].
+            "layout": coordinator.data.layout._asdict(),
+        },
         "registers": registers,
     }

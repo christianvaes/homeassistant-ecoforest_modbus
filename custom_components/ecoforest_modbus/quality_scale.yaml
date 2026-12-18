@@ -42,7 +42,7 @@ rules:
   # Silver
   action-exceptions:
     status: done
-    comment: A setting out of range, a heat pump that does not answer and a value that does not read back each raise a translated error.
+    comment: A value out of range, a heating curve the wrong way round, an unknown value in the heat pump, a refusal, a heat pump that does not answer, a write that is not confirmed, a value that does not read back and a write while the integration restarts each raise a translated error.
   config-entry-unloading: done
   docs-configuration-parameters:
     status: exempt
@@ -70,7 +70,7 @@ rules:
     comment: Not discoverable. A new address is entered with reconfigure.
   docs-data-update: done
   docs-examples:
-    status: todo
+    status: exempt
     comment: Left out on purpose. The entities are simple to use, and a generic example added nothing for users.
   docs-known-limitations: done
   docs-supported-devices: done
@@ -85,8 +85,8 @@ rules:
   entity-category: done
   entity-device-class: done
   entity-disabled-by-default:
-    status: exempt
-    comment: A small set of entities, none of them noisy.
+    status: done
+    comment: The heating curve points and the fixed heating supply are installer settings and are off by default.
   entity-translations:
     status: done
     comment: Names come from translation keys. They are kept English in every language on purpose.

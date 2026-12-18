@@ -60,6 +60,15 @@
   },
   "entity": {
     "select": {
+      "curve_correction": {
+        "state": {
+          "minus_2": "−2 °C",
+          "minus_4": "−4 °C",
+          "none": "0 °C",
+          "plus_2": "+2 °C",
+          "plus_4": "+4 °C"
+        }
+      },
       "heat_pump": {
         "state": {
           "emergency": "Noodstatus",
@@ -79,9 +88,37 @@
       "activity": {
         "state": {
           "cooling": "Koelen",
+          "defrosting": "Ontdooien",
           "heating": "Verwarmen",
           "hot_water": "Warm water",
           "idle": "Stand-by"
+        }
+      },
+      "alarm_cause": {
+        "state": {
+          "high_discharge_pressure": "Hoge persdruk",
+          "high_discharge_temperature": "Hoge perstemperatuur",
+          "high_inverter_temperature": "Hoge invertertemperatuur",
+          "low_brine_circuit_pressure": "Pekel lage druk",
+          "low_brine_inlet_temperature": "Lage pekel in temperatuur",
+          "low_brine_outlet_temperature": "Lage pekel uit temperatuur",
+          "low_evaporation": "Laag debiet verdamper / lage verdampingstemperatuur / LOP",
+          "low_heating_circuit_pressure": "Lage druk verwarmings-/koelcircuit",
+          "low_suction_pressure": "Lage zuigdruk",
+          "low_superheat": "Lage oververhitting",
+          "none": "Geen",
+          "other": "Ander alarm (zie display)",
+          "probe_ai1": "Voelerstoring Ai1: zuigtemperatuur compressor",
+          "probe_ai10": "Voelerstoring Ai10: boilertemperatuur",
+          "probe_ai11": "Voelerstoring Ai11: buitentemperatuur",
+          "probe_ai2": "Voelerstoring Ai2: zuigdruk compressor",
+          "probe_ai3": "Voelerstoring Ai3: persdruk compressor",
+          "probe_ai4": "Voelerstoring Ai4: pekel uit temperatuur",
+          "probe_ai5": "Voelerstoring Ai5: pekel retour temperatuur",
+          "probe_ai6": "Voelerstoring Ai6: druk pekelcircuit",
+          "probe_ai7": "Voelerstoring Ai7: aanvoertemperatuur verwarming",
+          "probe_ai8": "Voelerstoring Ai8: retourtemperatuur verwarming",
+          "probe_ai9": "Voelerstoring Ai9: druk cv-circuit"
         }
       }
     },
@@ -98,6 +135,18 @@
     "cannot_connect": {
       "message": "De warmtepomp antwoordt niet. Controleer of de gateway aan staat en bereikbaar is."
     },
+    "closing": {
+      "message": "De integratie stopt of start opnieuw, dus de instelling is niet gewijzigd. Probeer het zo opnieuw."
+    },
+    "curve_point_unknown": {
+      "message": "Een ander punt van de stooklijn heeft een waarde buiten het bekende bereik, dus de stooklijn kan niet worden gecontroleerd. Wijzig het op de warmtepomp zelf."
+    },
+    "external_below_range": {
+      "message": "Het buitenpunt ({external} °C) moet lager zijn dan het stookgrenspunt ({range} °C)."
+    },
+    "highest_above_range": {
+      "message": "Het hoogste punt ({highest} °C) mag niet lager zijn dan het stookgrenspunt ({range} °C)."
+    },
     "hot_water_out_of_range": {
       "message": "De warmwatertemperatuur moet tussen {min} en {max} °C liggen."
     },
@@ -107,8 +156,20 @@
     "not_applied": {
       "message": "De warmtepomp antwoordde, maar nam de nieuwe waarde niet over."
     },
+    "setting_out_of_range": {
+      "message": "Deze instelling moet tussen {min} en {max} °C liggen."
+    },
+    "setting_unknown": {
+      "message": "De warmtepomp heeft voor deze instelling een waarde buiten het bekende bereik, dus die wordt niet gewijzigd. Wijzig hem op de warmtepomp zelf."
+    },
     "write_failed": {
       "message": "De warmtepomp antwoordt niet, dus de instelling is niet veranderd."
+    },
+    "write_refused": {
+      "message": "De warmtepomp weigerde deze waarde, dus de instelling is niet gewijzigd."
+    },
+    "write_unconfirmed": {
+      "message": "De warmtepomp heeft de nieuwe waarde niet bevestigd. De instelling is mogelijk gewijzigd, controleer hem voordat je het opnieuw probeert."
     }
   }
 }

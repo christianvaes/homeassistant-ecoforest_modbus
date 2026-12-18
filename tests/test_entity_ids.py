@@ -16,11 +16,19 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
+from .conftest import setup_entry
+
 ENTITY_IDS = [
     "binary_sensor.ecoforest_ecogeo_alarm",
+    "number.ecoforest_ecogeo_cooling_supply_temperature",
+    "number.ecoforest_ecogeo_heating_curve_external_point",
+    "number.ecoforest_ecogeo_heating_curve_highest_point",
+    "number.ecoforest_ecogeo_heating_curve_range_point",
     "select.ecoforest_ecogeo_heat_pump",
+    "select.ecoforest_ecogeo_heating_curve_correction",
     "select.ecoforest_ecogeo_operating_mode",
     "sensor.ecoforest_ecogeo_activity",
+    "sensor.ecoforest_ecogeo_alarm_cause",
     "sensor.ecoforest_ecogeo_brine_in_temperature",
     "sensor.ecoforest_ecogeo_brine_out_temperature",
     "sensor.ecoforest_ecogeo_brine_pressure",
@@ -55,9 +63,7 @@ async def test_entity_ids_are_english_in_every_language(
     language: str,
 ) -> None:
     hass.config.language = language
-    mock_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
+    await setup_entry(hass, mock_config_entry)
 
     entries = er.async_entries_for_config_entry(
         entity_registry, mock_config_entry.entry_id

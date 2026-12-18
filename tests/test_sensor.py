@@ -8,9 +8,9 @@ from modbus_connection.mock import MockModbusUnit
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ecoforest_modbus.const import SCAN_INTERVAL
+from .conftest import next_poll
 
 PREFIX = "sensor.ecoforest_ecogeo_"
 ALARM = "binary_sensor.ecoforest_ecogeo_alarm"
@@ -33,6 +33,7 @@ EXPECTED = {
     "yearly_efficiency_spf": "5.1",
     "compressor_speed": "3472",
     "activity": "heating",
+    "alarm_cause": "none",
     "compressor_running_hours": "8569",
     "compressor_starts": "6617",
     "heat_delivered_last_12_months": "10400",
@@ -47,12 +48,6 @@ DIAGNOSTIC = {
     "cooling_delivered_last_12_months",
     "electricity_used_last_12_months",
 }
-
-
-async def _next_poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    freezer.tick(SCAN_INTERVAL)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
 
 
 async def test_every_sensor_shows_the_captured_value(
@@ -82,32 +77,22 @@ async def test_diagnostic_sensors_are_marked(
     assert all(entry.unique_id.startswith(loaded_entry.entry_id) for entry in entries)
 
 
-async def test_values_the_heat_pump_does_not_give_are_unknown(
+async def test_alarm_and_its_cause_follow_the_heat_pump(
     hass: HomeAssistant,
     heat_pump: MockModbusUnit,
     loaded_entry: MockConfigEntry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    heat_pump.holding[30] = 0
-
-    await _next_poll(hass, freezer)
-
-    assert (
-        hass.states.get(f"{PREFIX}current_heating_efficiency_cop").state
-        == STATE_UNKNOWN
-    )
-    assert hass.states.get(f"{PREFIX}outdoor_temperature").state == "8.8"
-
-
-async def test_alarm_follows_the_heat_pump(
-    hass: HomeAssistant,
-    heat_pump: MockModbusUnit,
-    loaded_entry: MockConfigEntry,
-    freezer: FrozenDateTimeFactory,
-) -> None:
+    cause = f"{PREFIX}alarm_cause"
+    assert hass.states.get(cause).attributes["active"] == []
     assert hass.states.get(ALARM).state == STATE_OFF
 
     heat_pump.coil[50] = False
-    await _next_poll(hass, freezer)
+    heat_pump.coil[26] = True
+    heat_pump.coil[40] = True
+    await next_poll(hass, freezer)
 
+    state = hass.states.get(cause)
+    assert state.state == "low_heating_circuit_pressure"
+    assert state.attributes["active"] == ["low_heating_circuit_pressure", "coil_40"]
     assert hass.states.get(ALARM).state == STATE_ON

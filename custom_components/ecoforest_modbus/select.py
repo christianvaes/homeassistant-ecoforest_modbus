@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import EcoforestConfigEntry
 from .ecoforest import (
+    CURVE_CORRECTION,
     HEAT_PUMP_MODE,
     OPERATING_MODE,
-    OPERATING_MODE_VALUES,
+    CurveCorrection,
     HeatPumpMode,
     OperatingMode,
 )
 from .entity import EcoforestEntity
+from .settings import applies
 
 # One write at a time, so each one is read back before the next.
 PARALLEL_UPDATES = 1
@@ -34,19 +34,31 @@ OPERATING_MODE_SELECT = SelectEntityDescription(
 )
 
 
+CURVE_CORRECTION_SELECT = SelectEntityDescription(
+    key="curve_correction",
+    translation_key="curve_correction",
+    options=[correction.name.lower() for correction in CurveCorrection],
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: EcoforestConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the main switch and the operating mode of the heat pump."""
+    """Add the main switch, the operating mode and the curve correction.
+
+    The curve correction only works with the heating curve, so it is only
+    added when it applies.
+    """
     coordinator = entry.runtime_data
-    async_add_entities(
-        [
-            EcoforestHeatPump(coordinator, HEAT_PUMP),
-            EcoforestOperatingMode(coordinator, OPERATING_MODE_SELECT),
-        ]
-    )
+    entities: list[SelectEntity] = [
+        EcoforestHeatPump(coordinator, HEAT_PUMP),
+        EcoforestOperatingMode(coordinator, OPERATING_MODE_SELECT),
+    ]
+    if applies(CURVE_CORRECTION_SELECT.key, coordinator.data.layout):
+        entities.append(EcoforestCurveCorrection(coordinator, CURVE_CORRECTION_SELECT))
+    async_add_entities(entities)
 
 
 class EcoforestHeatPump(EcoforestEntity, SelectEntity):
@@ -54,18 +66,14 @@ class EcoforestHeatPump(EcoforestEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        """The mode the heat pump is in; unknown for a value Ecoforest does not document."""
+        """The mode the heat pump is in, unknown for a value Ecoforest does not document."""
         mode = self.coordinator.data.heat_pump_mode
         return mode.name.lower() if mode is not None else None
 
     async def async_select_option(self, option: str) -> None:
         """Switch the heat pump to ``option``."""
         mode = HeatPumpMode[option.upper()]
-        await self.coordinator.async_write(
-            HEAT_PUMP_MODE,
-            mode.value,
-            lambda reading: replace(reading, heat_pump_mode=mode),
-        )
+        await self.coordinator.async_write(HEAT_PUMP_MODE, mode)
 
 
 class EcoforestOperatingMode(EcoforestEntity, SelectEntity):
@@ -76,15 +84,26 @@ class EcoforestOperatingMode(EcoforestEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        """The operating mode that is set; unknown for any other value."""
+        """The operating mode that is set, unknown for any other value."""
         mode = self.coordinator.data.operating_mode
         return mode.value if mode is not None else None
 
     async def async_select_option(self, option: str) -> None:
         """Set the operating mode to ``option``."""
         mode = OperatingMode(option)
-        await self.coordinator.async_write(
-            OPERATING_MODE,
-            OPERATING_MODE_VALUES[mode],
-            lambda reading: replace(reading, operating_mode=mode),
-        )
+        await self.coordinator.async_write(OPERATING_MODE, mode)
+
+
+class EcoforestCurveCorrection(EcoforestEntity, SelectEntity):
+    """Make the whole heating curve warmer or cooler, as eModul offers it."""
+
+    @property
+    def current_option(self) -> str | None:
+        """The correction that is set, unknown for any other value."""
+        correction = self.coordinator.data.curve_correction
+        return correction.name.lower() if correction is not None else None
+
+    async def async_select_option(self, option: str) -> None:
+        """Set the correction to ``option``."""
+        correction = CurveCorrection[option.upper()]
+        await self.coordinator.async_write(CURVE_CORRECTION, correction)

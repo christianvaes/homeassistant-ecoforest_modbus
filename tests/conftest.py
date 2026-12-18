@@ -9,17 +9,19 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from freezegun.api import FrozenDateTimeFactory
 from modbus_connection.mock import MockModbusConnection, MockModbusUnit, WriteEvent
 import pytest
 
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.ecoforest_modbus.const import (
     CONF_UNIT_ID,
     DEFAULT_PORT,
     DEFAULT_UNIT_ID,
     DOMAIN,
+    SCAN_INTERVAL,
 )
 from custom_components.ecoforest_modbus.ecoforest import WRITABLE
 
@@ -76,7 +78,7 @@ def mock_shared_connection(
 def writes(mock_modbus_connection: MockModbusConnection) -> Generator[list[WriteEvent]]:
     """Record every write, and fail the test on a write outside ``WRITABLE``."""
     events: list[WriteEvent] = []
-    for unit_id in (1, DEFAULT_UNIT_ID, 20):
+    for unit_id in (DEFAULT_UNIT_ID, 20):
         mock_modbus_connection.for_unit(unit_id).on_write(events.append)
     yield events
     outside = [e for e in events if (e.register_type, e.address) not in WRITABLE]
@@ -90,12 +92,32 @@ def mock_config_entry() -> MockConfigEntry:
     return MockConfigEntry(domain=DOMAIN, title="Ecoforest ecoGEO", data=ENTRY_DATA)
 
 
+@pytest.fixture(autouse=True)
+def no_read_back_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Read back a second time at once, so no test waits a second."""
+    monkeypatch.setattr(
+        "custom_components.ecoforest_modbus.ecoforest.READ_BACK_RETRY", 0
+    )
+
+
+async def setup_entry(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Set the integration up for ``entry`` and wait until it is done."""
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def next_poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Let the next poll run."""
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
 @pytest.fixture
 async def loaded_entry(
     hass: HomeAssistant, heat_pump: MockModbusUnit, mock_config_entry: MockConfigEntry
 ) -> MockConfigEntry:
     """The integration set up against the mock heat pump."""
-    mock_config_entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
+    await setup_entry(hass, mock_config_entry)
     return mock_config_entry

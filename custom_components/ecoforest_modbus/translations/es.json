@@ -60,6 +60,15 @@
   },
   "entity": {
     "select": {
+      "curve_correction": {
+        "state": {
+          "minus_2": "−2 °C",
+          "minus_4": "−4 °C",
+          "none": "0 °C",
+          "plus_2": "+2 °C",
+          "plus_4": "+4 °C"
+        }
+      },
       "heat_pump": {
         "state": {
           "emergency": "Modo emergencia",
@@ -79,9 +88,37 @@
       "activity": {
         "state": {
           "cooling": "Refrigeración",
+          "defrosting": "Desescarche",
           "heating": "Calefacción",
           "hot_water": "Agua caliente",
           "idle": "Inactivo"
+        }
+      },
+      "alarm_cause": {
+        "state": {
+          "high_discharge_pressure": "Alta presión de descarga",
+          "high_discharge_temperature": "Alta temperatura de descarga",
+          "high_inverter_temperature": "Alta temperatura del inverter",
+          "low_brine_circuit_pressure": "Baja presión del circuito de captación",
+          "low_brine_inlet_temperature": "Baja temperatura de entrada de captación",
+          "low_brine_outlet_temperature": "Baja temperatura de salida de captación",
+          "low_evaporation": "Bajo caudal en el evaporador / baja temperatura de evaporación / LOP",
+          "low_heating_circuit_pressure": "Baja presión del circuito de calefacción/refrigeración",
+          "low_suction_pressure": "Baja presión de aspiración",
+          "low_superheat": "Bajo recalentamiento",
+          "none": "Ninguna",
+          "other": "Otra alarma (ver pantalla)",
+          "probe_ai1": "Fallo sonda Ai1: temperatura de aspiración del compresor",
+          "probe_ai10": "Fallo sonda Ai10: temperatura del depósito",
+          "probe_ai11": "Fallo sonda Ai11: temperatura exterior",
+          "probe_ai2": "Fallo sonda Ai2: presión de aspiración del compresor",
+          "probe_ai3": "Fallo sonda Ai3: presión de descarga del compresor",
+          "probe_ai4": "Fallo sonda Ai4: temperatura de salida de captación",
+          "probe_ai5": "Fallo sonda Ai5: temperatura de retorno de captación",
+          "probe_ai6": "Fallo sonda Ai6: presión del circuito de captación",
+          "probe_ai7": "Fallo sonda Ai7: temperatura de impulsión de calefacción",
+          "probe_ai8": "Fallo sonda Ai8: temperatura de retorno de calefacción",
+          "probe_ai9": "Fallo sonda Ai9: presión del circuito de calefacción"
         }
       }
     },
@@ -98,6 +135,18 @@
     "cannot_connect": {
       "message": "La bomba de calor no responde. Comprueba que la pasarela esté encendida y accesible."
     },
+    "closing": {
+      "message": "La integración se está deteniendo o reiniciando, por lo que el ajuste no se cambió. Inténtelo de nuevo en un momento."
+    },
+    "curve_point_unknown": {
+      "message": "Otro punto de la curva de calefacción tiene un valor fuera del rango conocido, por lo que no se puede comprobar la curva. Cámbielo en la propia bomba de calor."
+    },
+    "external_below_range": {
+      "message": "El punto exterior ({external} °C) debe ser más bajo que el punto de corte ({range} °C)."
+    },
+    "highest_above_range": {
+      "message": "El punto más alto ({highest} °C) no puede ser más bajo que el punto de corte ({range} °C)."
+    },
     "hot_water_out_of_range": {
       "message": "La temperatura del agua caliente debe estar entre {min} y {max} °C."
     },
@@ -107,8 +156,20 @@
     "not_applied": {
       "message": "La bomba de calor respondió, pero no aceptó el nuevo valor."
     },
+    "setting_out_of_range": {
+      "message": "Este ajuste debe estar entre {min} y {max} °C."
+    },
+    "setting_unknown": {
+      "message": "La bomba de calor tiene para este ajuste un valor fuera del rango conocido, por lo que no se cambia. Cámbielo en la propia bomba de calor."
+    },
     "write_failed": {
       "message": "La bomba de calor no responde, así que el ajuste no se cambió."
+    },
+    "write_refused": {
+      "message": "La bomba de calor rechazó este valor, por lo que el ajuste no se cambió."
+    },
+    "write_unconfirmed": {
+      "message": "La bomba de calor no confirmó el nuevo valor. Es posible que el ajuste haya cambiado, compruébelo antes de volver a intentarlo."
     }
   }
 }

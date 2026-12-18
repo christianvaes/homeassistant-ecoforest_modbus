@@ -64,7 +64,34 @@
         "name": "Alarm"
       }
     },
+    "number": {
+      "cooling_fixed_supply": {
+        "name": "Cooling supply temperature"
+      },
+      "curve_external_point": {
+        "name": "Heating curve external point"
+      },
+      "curve_highest_point": {
+        "name": "Heating curve highest point"
+      },
+      "curve_range_point": {
+        "name": "Heating curve range point"
+      },
+      "heating_fixed_supply": {
+        "name": "Heating fixed supply temperature"
+      }
+    },
     "select": {
+      "curve_correction": {
+        "name": "Heating curve correction",
+        "state": {
+          "minus_2": "−2 °C",
+          "minus_4": "−4 °C",
+          "none": "0 °C",
+          "plus_2": "+2 °C",
+          "plus_4": "+4 °C"
+        }
+      },
       "heat_pump": {
         "name": "Heat pump",
         "state": {
@@ -87,9 +114,38 @@
         "name": "Activity",
         "state": {
           "cooling": "Cooling",
+          "defrosting": "Defrosting",
           "heating": "Heating",
           "hot_water": "Hot water",
           "idle": "Idle"
+        }
+      },
+      "alarm_cause": {
+        "name": "Alarm cause",
+        "state": {
+          "high_discharge_pressure": "High discharge pressure",
+          "high_discharge_temperature": "High discharge temperature",
+          "high_inverter_temperature": "High inverter temperature",
+          "low_brine_circuit_pressure": "Low brine circuit pressure",
+          "low_brine_inlet_temperature": "Low brine inlet temperature",
+          "low_brine_outlet_temperature": "Low brine outlet temperature",
+          "low_evaporation": "Low evaporator flow / low evaporation temperature / LOP",
+          "low_heating_circuit_pressure": "Low heating-cooling circuit pressure",
+          "low_suction_pressure": "Low suction pressure",
+          "low_superheat": "Low superheat",
+          "none": "None",
+          "other": "Other (see display)",
+          "probe_ai1": "Ai1 probe failure: compressor suction temperature",
+          "probe_ai10": "Ai10 probe failure: tank temperature",
+          "probe_ai11": "Ai11 probe failure: outdoor temperature",
+          "probe_ai2": "Ai2 probe failure: compressor suction pressure",
+          "probe_ai3": "Ai3 probe failure: compressor discharge pressure",
+          "probe_ai4": "Ai4 probe failure: brine outlet temperature",
+          "probe_ai5": "Ai5 probe failure: brine return temperature",
+          "probe_ai6": "Ai6 probe failure: brine circuit pressure",
+          "probe_ai7": "Ai7 probe failure: heating outlet temperature",
+          "probe_ai8": "Ai8 probe failure: heating inlet temperature",
+          "probe_ai9": "Ai9 probe failure: heating circuit pressure"
         }
       },
       "compressor_hours": {
@@ -170,6 +226,18 @@
     "cannot_connect": {
       "message": "The heat pump does not answer. Check that the gateway is on and reachable."
     },
+    "closing": {
+      "message": "The integration is stopping or restarting, so the setting was not changed. Try again in a moment."
+    },
+    "curve_point_unknown": {
+      "message": "Another point of the heating curve holds a value outside the known range, so the curve cannot be checked. Change it on the heat pump itself."
+    },
+    "external_below_range": {
+      "message": "The external point ({external} °C) must be lower than the range point ({range} °C)."
+    },
+    "highest_above_range": {
+      "message": "The highest point ({highest} °C) cannot be lower than the range point ({range} °C)."
+    },
     "hot_water_out_of_range": {
       "message": "The hot water temperature must be between {min} and {max} °C."
     },
@@ -179,8 +247,20 @@
     "not_applied": {
       "message": "The heat pump answered, but did not take the new value."
     },
+    "setting_out_of_range": {
+      "message": "This setting must be between {min} and {max} °C."
+    },
+    "setting_unknown": {
+      "message": "The heat pump holds a value outside the known range for this setting, so it is not changed. Change it on the heat pump itself."
+    },
     "write_failed": {
       "message": "The heat pump does not answer, so the setting was not changed."
+    },
+    "write_refused": {
+      "message": "The heat pump refused this value, so the setting was not changed."
+    },
+    "write_unconfirmed": {
+      "message": "The heat pump did not confirm the new value. The setting may have changed, so check it before you try again."
     }
   }
 }

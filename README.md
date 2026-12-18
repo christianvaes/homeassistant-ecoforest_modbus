@@ -20,8 +20,10 @@ Features:
 - **Control**: set the hot water temperature and turn hot water on or off.
   Switch the heat pump off, on or to emergency mode, and choose heat, cool or
   auto mode.
+- **Heating and cooling settings**: make the heating curve warmer or cooler,
+  change the curve itself, and set the supply temperature for cooling.
 - **Status**: see if it is heating, making hot water, cooling or idle, and
-  get an alarm when something is wrong.
+  which alarm it has when something is wrong.
 - **Power and efficiency**: see the power it uses, the heat or cooling it
   delivers, and the efficiency now and over the year.
 - **Temperatures and pressure**: see the outdoor, heating, hot water and
@@ -98,10 +100,11 @@ You get one device, *Ecoforest ecoGEO*.
 | Cooling output | Cooling it delivers right now, in W |
 | Current heating efficiency (COP) | Heat output divided by power consumption. A COP of 5 means 5 kW of heat from 1 kW of electricity |
 | Current cooling efficiency (EER) | Cooling output divided by power consumption. Like the COP, but for cooling |
-| Yearly efficiency (SPF) | The average COP over the year, as on the display of the heat pump |
+| Yearly efficiency (SPF) | The average efficiency over the year, as on the display of the heat pump. It counts cooling as well, so for heating alone it is lower |
 | Compressor speed | In rpm, 0 when the compressor is off |
-| Activity | What it is doing: Idle, Heating, Hot water or Cooling |
-| Alarm | On when the heat pump reports an alarm. The display shows which one |
+| Activity | What it is doing: Idle, Heating, Hot water, Cooling or Defrosting. Defrosting only happens with an air unit |
+| Alarm | On when the heat pump reports an alarm |
+| Alarm cause | Which alarm, with the name Ecoforest uses. None when all is well. Other when the alarm has no known name. Then look at the display. The attribute *active* lists every active alarm |
 
 These are under *Diagnostic* on the device page:
 
@@ -119,6 +122,8 @@ These are under *Diagnostic* on the device page:
   with its heating curve. You see it as *Heating supply target*.
 - **Hot water**: the heat pump heats the tank by itself when it drops a few
   degrees below the temperature you set.
+- **Defrosting**: an air unit defrosts with heat from the hot water tank. In
+  winter, keep hot water on and at 40 °C or more.
 
 Switching the heat pump on or choosing a mode does not start heating or
 cooling. The thermostat decides when.
@@ -128,11 +133,58 @@ cooling. The thermostat decides when.
 | Entity | What you can do |
 |---|---|
 | Hot water | Set the tank temperature and turn hot water on or off |
-| Heat pump | Switch the heat pump off, on or to emergency mode |
+| Heat pump | Switch the heat pump off, on or to emergency mode. Emergency mode heats with the electric heater only, which costs several times more |
 | Operating mode | Choose heat, cool or auto mode. In auto mode the heat pump chooses by itself, based on the outdoor temperature |
+| Heating curve correction | Make the whole heating curve warmer or cooler: −4, −2, 0, +2 or +4 °C |
+| Cooling supply temperature | How cold the water for cooling is |
 
 You can keep using a thermostat, an app or a cloud integration for the same
-heat pump. They can change these settings too. The last change wins.
+heat pump. They can change these settings too. The last change wins. Let one
+of them own each setting, so they do not keep changing it back.
+
+You only see the settings that apply to your heat pump. The heating curve and
+its correction show when the heat pump heats with a curve, the fixed supply
+temperature when it heats with a fixed temperature, and the cooling setting
+when cooling is on. When your installer changes this, the settings follow by
+themselves after about a minute. A setting that comes back keeps the name
+and area you gave it.
+
+### Heating curve
+
+The heating curve sets the supply temperature from the outdoor temperature.
+These are under *Configuration* on the device page and are off until you turn
+them on. They are installer settings, so talk to your installer before you
+change them.
+
+| Setting | What it does |
+|---|---|
+| Heating curve highest point | The supply temperature at the external point |
+| Heating curve external point | The cold outdoor temperature where the highest point applies |
+| Heating curve range point | The outdoor temperature where heating stops. At this point the supply equals the outdoor temperature |
+| Heating fixed supply temperature | The supply temperature when the heat pump heats with a fixed temperature instead of a curve |
+
+The names are the same as in eModul. The external point must stay below the
+range point, and the highest point must not be lower than the range point. To
+move the curve a lot, change the points one by one in an order that keeps
+these rules.
+
+Before you change anything, download the diagnostics (see
+[Troubleshooting](#troubleshooting)). They hold all current settings.
+
+*Heating supply target* changes right away. Your home takes longer: judge the
+comfort after two or three days, and change one step at a time. If an app or
+automation blocks heating in expensive hours, check the comfort at the end of
+the longest block.
+
+With floor heating, do not set a higher supply temperature than your
+installer advises. With floor cooling, do not go lower than your installer
+set, or water can condense on the floor.
+
+The heating curve, the fixed supply and the cooling setting use steps of
+0.5 °C, hot water whole degrees. The integration only writes a setting when it
+differs from what the heat pump holds, and reads it back. The
+last changes are in the diagnostics. These are settings, not controls to
+change all the time.
 
 ## Energy dashboard
 
@@ -141,15 +193,29 @@ Integral helper:
 
 1. Go to *Settings → Devices & services → Helpers → Create helper →
    Integral sensor*.
-2. Choose *Heat output* or *Power consumption* as input.
+2. Choose *Power consumption* as input.
 3. Set *Integration method* to *Left Riemann sum*, *Metric prefix* to *k* and
    *Time unit* to *Hours*.
-4. Add the new sensor to the Energy dashboard.
+4. Add the new sensor to the Energy dashboard as an individual device.
+
+Do the same with *Heat output* to follow your own efficiency. Heat is not
+electricity, so do not add that one to the Energy dashboard.
+
+The heat pump reports 0 W in standby, so a separate energy meter measures a
+little more.
 
 ## Known limitations
 
 - The room temperature is measured by the thermostat, not by the heat pump.
   The integration cannot read it.
+- Alarm cause has not been tested with a real alarm yet.
+- The heating curve settings, the correction and the cooling setting were
+  tested on an ecoGEO B4 3-12 with firmware 0.4.52. The fixed heating supply
+  and the effect of the cooling setting have not been tested. The cooling
+  setting only works when the heat pump cools with a fixed temperature.
+- Defrosting in Activity has not been seen during a real defrost yet.
+- A setting the heat pump holds outside the known range shows as unknown and
+  is not changed. Change it on the heat pump itself.
 
 ## Troubleshooting
 
@@ -159,6 +225,10 @@ Integral helper:
 | A device answers, but it is not an Ecoforest ecoGEO | The gateway is wired to another device, or the address on the heat pump is wrong |
 | The values jump or drop out | Connect only one program to the gateway at a time. Two programs disturb each other |
 | The gateway has a new IP address | Choose *Reconfigure* in the menu of the integration |
+| Alarm cause shows low brine circuit pressure | The brine holds antifreeze. Never top it up with tap water. Call your installer |
+| Alarm cause shows low heating-cooling circuit pressure | Top up the heating system. If you need to do that again soon, there is a leak. Call your installer |
+| A change gives "did not confirm the new value" | The connection dropped during the change. Check the value, then try again |
+| Alarm cause shows Other | The alarm has no known name. The display of the heat pump shows which one |
 
 **Reporting an issue:**
 

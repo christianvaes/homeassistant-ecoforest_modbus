@@ -1,6 +1,26 @@
 {
   "entity": {
+    "number": {
+      "curve_highest_point": {
+        "default": "mdi:chart-line"
+      },
+      "curve_external_point": {
+        "default": "mdi:chart-line"
+      },
+      "curve_range_point": {
+        "default": "mdi:chart-line"
+      },
+      "heating_fixed_supply": {
+        "default": "mdi:thermometer"
+      },
+      "cooling_fixed_supply": {
+        "default": "mdi:snowflake-thermometer"
+      }
+    },
     "select": {
+      "curve_correction": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      },
       "heat_pump": {
         "default": "mdi:heat-pump",
         "state": {
@@ -23,9 +43,16 @@
         "default": "mdi:heat-pump",
         "state": {
           "cooling": "mdi:snowflake",
+          "defrosting": "mdi:snowflake-melt",
           "heating": "mdi:radiator",
           "hot_water": "mdi:water-boiler",
           "idle": "mdi:heat-pump-outline"
+        }
+      },
+      "alarm_cause": {
+        "default": "mdi:alert-circle-outline",
+        "state": {
+          "none": "mdi:check-circle-outline"
         }
       },
       "compressor_speed": {

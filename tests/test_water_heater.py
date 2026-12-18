@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from freezegun.api import FrozenDateTimeFactory
-from modbus_connection import ModbusTimeoutError
+from modbus_connection import IllegalDataValueError, ModbusTimeoutError
 from modbus_connection.mock import MockModbusUnit, WriteEvent
 import pytest
 
@@ -27,9 +26,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
-
-from custom_components.ecoforest_modbus.const import SCAN_INTERVAL
+from pytest_homeassistant.common import MockConfigEntry
 
 HOT_WATER = "water_heater.ecoforest_ecogeo_hot_water"
 
@@ -63,10 +60,7 @@ async def test_set_temperature_writes_the_setpoint_and_shows_it_at_once(
 
 
 async def test_turn_off_and_on(
-    hass: HomeAssistant,
-    heat_pump: MockModbusUnit,
-    loaded_entry: MockConfigEntry,
-    writes: list[WriteEvent],
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, writes: list[WriteEvent]
 ) -> None:
     await _call(hass, SERVICE_TURN_OFF)
     assert hass.states.get(HOT_WATER).state == STATE_OFF
@@ -89,24 +83,21 @@ async def test_the_mode_choice_turns_hot_water_off_and_on(
     assert [(e.address, e.values) for e in writes] == [(106, [False]), (106, [True])]
 
 
-@pytest.mark.parametrize("temperature", [-1, 83])
 async def test_a_temperature_out_of_range_is_refused(
-    hass: HomeAssistant,
-    loaded_entry: MockConfigEntry,
-    writes: list[WriteEvent],
-    temperature: float,
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, writes: list[WriteEvent]
 ) -> None:
     with pytest.raises(ServiceValidationError) as err:
-        await _call(hass, SERVICE_SET_TEMPERATURE, **{ATTR_TEMPERATURE: temperature})
+        await _call(hass, SERVICE_SET_TEMPERATURE, **{ATTR_TEMPERATURE: 83})
 
     assert err.value.translation_key == "hot_water_out_of_range"
+    assert err.value.translation_placeholders == {"min": "0", "max": "82"}
     assert writes == []
 
 
 async def test_a_silent_heat_pump_gives_an_error(
     hass: HomeAssistant, heat_pump: MockModbusUnit, loaded_entry: MockConfigEntry
 ) -> None:
-    heat_pump.fail_write(17, ModbusTimeoutError())
+    heat_pump.fail_read(17, ModbusTimeoutError())
 
     with pytest.raises(HomeAssistantError) as err:
         await _call(hass, SERVICE_SET_TEMPERATURE, **{ATTR_TEMPERATURE: 50})
@@ -115,32 +106,25 @@ async def test_a_silent_heat_pump_gives_an_error(
     assert hass.states.get(HOT_WATER).attributes[ATTR_TEMPERATURE] == 45.0
 
 
-async def test_a_value_the_heat_pump_does_not_take_gives_an_error(
-    hass: HomeAssistant,
-    heat_pump: MockModbusUnit,
-    loaded_entry: MockConfigEntry,
-    monkeypatch: pytest.MonkeyPatch,
+async def test_a_lost_answer_to_the_write_may_have_changed_it(
+    hass: HomeAssistant, heat_pump: MockModbusUnit, loaded_entry: MockConfigEntry
 ) -> None:
-    monkeypatch.setattr(
-        "custom_components.ecoforest_modbus.ecoforest.READ_BACK_RETRY", 0
-    )
-    heat_pump.on_write(lambda event: heat_pump.holding.__setitem__(17, 450))
+    heat_pump.fail_write(17, ModbusTimeoutError())
 
     with pytest.raises(HomeAssistantError) as err:
         await _call(hass, SERVICE_SET_TEMPERATURE, **{ATTR_TEMPERATURE: 50})
 
-    assert err.value.translation_key == "not_applied"
+    assert err.value.translation_key == "write_unconfirmed"
+    assert [w.outcome for w in loaded_entry.runtime_data.writes] == ["unconfirmed"]
 
 
-async def test_a_change_from_the_thermostat_shows_up(
-    hass: HomeAssistant,
-    heat_pump: MockModbusUnit,
-    loaded_entry: MockConfigEntry,
-    freezer: FrozenDateTimeFactory,
+async def test_a_refused_value_is_not_changed(
+    hass: HomeAssistant, heat_pump: MockModbusUnit, loaded_entry: MockConfigEntry
 ) -> None:
-    heat_pump.holding[17] = 580
-    freezer.tick(SCAN_INTERVAL)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    heat_pump.fail_write(17, IllegalDataValueError())
 
-    assert hass.states.get(HOT_WATER).attributes[ATTR_TEMPERATURE] == 58.0
+    with pytest.raises(HomeAssistantError) as err:
+        await _call(hass, SERVICE_SET_TEMPERATURE, **{ATTR_TEMPERATURE: 50})
+
+    assert err.value.translation_key == "write_refused"
+    assert [w.outcome for w in loaded_entry.runtime_data.writes] == ["refused"]

@@ -13,6 +13,7 @@ from .ecoforest import modbus_params
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
+    Platform.NUMBER,
     Platform.SELECT,
     Platform.SENSOR,
     Platform.WATER_HEATER,
@@ -37,5 +38,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) ->
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
-    """Stop polling; the Modbus integration closes the connection."""
+    """Stop polling. The Modbus integration closes the connection."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+    await entry.runtime_data.async_close()

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from typing import cast
 
 from homeassistant.components.water_heater import (
@@ -12,10 +11,8 @@ from homeassistant.components.water_heater import (
 )
 from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, STATE_ON, UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import DOMAIN
 from .coordinator import EcoforestConfigEntry
 from .ecoforest import (
     HOT_WATER_ENABLED,
@@ -80,21 +77,8 @@ class EcoforestHotWater(EcoforestEntity, WaterHeaterEntity):
     async def async_set_temperature(self, **kwargs: object) -> None:
         """Set the hot water setpoint."""
         # The water heater action has already checked that this is a number.
-        temperature = float(cast(float, kwargs[ATTR_TEMPERATURE]))
-        if not HOT_WATER_MIN <= temperature <= HOT_WATER_MAX:
-            raise ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key="hot_water_out_of_range",
-                translation_placeholders={
-                    "min": f"{HOT_WATER_MIN:.0f}",
-                    "max": f"{HOT_WATER_MAX:.0f}",
-                },
-            )
-        await self.coordinator.async_write(
-            HOT_WATER_SETPOINT,
-            round(temperature * 10),
-            lambda reading: replace(reading, hot_water_setpoint=round(temperature, 1)),
-        )
+        temperature = cast(float, kwargs[ATTR_TEMPERATURE])
+        await self.coordinator.async_write(HOT_WATER_SETPOINT, temperature)
 
     async def async_set_operation_mode(self, operation_mode: str) -> None:
         """Turn hot water off or on."""
@@ -105,16 +89,8 @@ class EcoforestHotWater(EcoforestEntity, WaterHeaterEntity):
 
     async def async_turn_on(self, **kwargs: object) -> None:
         """Turn hot water on."""
-        await self.coordinator.async_write(
-            HOT_WATER_ENABLED,
-            1,
-            lambda reading: replace(reading, hot_water_enabled=True),
-        )
+        await self.coordinator.async_write(HOT_WATER_ENABLED, True)
 
     async def async_turn_off(self, **kwargs: object) -> None:
         """Turn hot water off."""
-        await self.coordinator.async_write(
-            HOT_WATER_ENABLED,
-            0,
-            lambda reading: replace(reading, hot_water_enabled=False),
-        )
+        await self.coordinator.async_write(HOT_WATER_ENABLED, False)

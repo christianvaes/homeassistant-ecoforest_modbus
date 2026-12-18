@@ -60,6 +60,15 @@
   },
   "entity": {
     "select": {
+      "curve_correction": {
+        "state": {
+          "minus_2": "−2 °C",
+          "minus_4": "−4 °C",
+          "none": "0 °C",
+          "plus_2": "+2 °C",
+          "plus_4": "+4 °C"
+        }
+      },
       "heat_pump": {
         "state": {
           "emergency": "Notbetrieb",
@@ -79,9 +88,37 @@
       "activity": {
         "state": {
           "cooling": "Kühlbetrieb",
+          "defrosting": "Abtauen",
           "heating": "Heizbetrieb",
           "hot_water": "Warmwasser",
           "idle": "Leerlauf"
+        }
+      },
+      "alarm_cause": {
+        "state": {
+          "high_discharge_pressure": "Hoher Hochdruck",
+          "high_discharge_temperature": "Hohe Heißgastemperatur",
+          "high_inverter_temperature": "Hohe Invertertemperatur",
+          "low_brine_circuit_pressure": "Niedriger Druck Solekreis",
+          "low_brine_inlet_temperature": "Niedrige Sole-Eintrittstemperatur",
+          "low_brine_outlet_temperature": "Niedrige Sole-Austrittstemperatur",
+          "low_evaporation": "Geringer Verdampferdurchfluss / niedrige Verdampfungstemperatur / LOP",
+          "low_heating_circuit_pressure": "Niedriger Druck Heiz-/Kühlkreis",
+          "low_suction_pressure": "Niedriger Saugdruck",
+          "low_superheat": "Niedrige Überhitzung",
+          "none": "Keiner",
+          "other": "Anderer Alarm (siehe Display)",
+          "probe_ai1": "Fühlerfehler Ai1: Sauggastemperatur Verdichter",
+          "probe_ai10": "Fühlerfehler Ai10: Speichertemperatur",
+          "probe_ai11": "Fühlerfehler Ai11: Außentemperatur",
+          "probe_ai2": "Fühlerfehler Ai2: Saugdruck Verdichter",
+          "probe_ai3": "Fühlerfehler Ai3: Hochdruck Verdichter",
+          "probe_ai4": "Fühlerfehler Ai4: Sole-Austrittstemperatur",
+          "probe_ai5": "Fühlerfehler Ai5: Sole-Rücklauftemperatur",
+          "probe_ai6": "Fühlerfehler Ai6: Druck Solekreis",
+          "probe_ai7": "Fühlerfehler Ai7: Vorlauftemperatur Heizung",
+          "probe_ai8": "Fühlerfehler Ai8: Rücklauftemperatur Heizung",
+          "probe_ai9": "Fühlerfehler Ai9: Druck Heizkreis"
         }
       }
     },
@@ -98,6 +135,18 @@
     "cannot_connect": {
       "message": "Die Wärmepumpe antwortet nicht. Prüfe, ob das Gateway eingeschaltet und erreichbar ist."
     },
+    "closing": {
+      "message": "Die Integration wird beendet oder neu gestartet, die Einstellung wurde nicht geändert. Versuchen Sie es gleich erneut."
+    },
+    "curve_point_unknown": {
+      "message": "Ein anderer Punkt der Heizkurve hat einen Wert außerhalb des bekannten Bereichs, deshalb kann die Kurve nicht geprüft werden. Ändern Sie ihn an der Wärmepumpe selbst."
+    },
+    "external_below_range": {
+      "message": "Der Außenpunkt ({external} °C) muss niedriger sein als der Heizgrenzpunkt ({range} °C)."
+    },
+    "highest_above_range": {
+      "message": "Der höchste Punkt ({highest} °C) darf nicht niedriger sein als der Heizgrenzpunkt ({range} °C)."
+    },
     "hot_water_out_of_range": {
       "message": "Die Warmwassertemperatur muss zwischen {min} und {max} °C liegen."
     },
@@ -107,8 +156,20 @@
     "not_applied": {
       "message": "Die Wärmepumpe hat geantwortet, aber den neuen Wert nicht übernommen."
     },
+    "setting_out_of_range": {
+      "message": "Diese Einstellung muss zwischen {min} und {max} °C liegen."
+    },
+    "setting_unknown": {
+      "message": "Die Wärmepumpe hat für diese Einstellung einen Wert außerhalb des bekannten Bereichs, deshalb wird sie nicht geändert. Ändern Sie sie an der Wärmepumpe selbst."
+    },
     "write_failed": {
       "message": "Die Wärmepumpe antwortet nicht, daher wurde die Einstellung nicht geändert."
+    },
+    "write_refused": {
+      "message": "Die Wärmepumpe hat diesen Wert abgelehnt, die Einstellung wurde nicht geändert."
+    },
+    "write_unconfirmed": {
+      "message": "Die Wärmepumpe hat den neuen Wert nicht bestätigt. Die Einstellung wurde möglicherweise geändert, prüfen Sie sie, bevor Sie es erneut versuchen."
     }
   }
 }

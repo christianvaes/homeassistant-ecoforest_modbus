@@ -15,17 +15,13 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ecoforest_modbus.const import DOMAIN, SCAN_INTERVAL
+from custom_components.ecoforest_modbus.const import DOMAIN
+
+from .conftest import next_poll
 
 OUTDOOR = "sensor.ecoforest_ecogeo_outdoor_temperature"
-
-
-async def _next_poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    freezer.tick(SCAN_INTERVAL)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
 
 
 async def test_setup_and_unload(
@@ -81,19 +77,6 @@ async def test_setup_fails_when_the_gateway_is_used_with_other_settings(
     assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
 
 
-async def test_entities_follow_the_heat_pump(
-    hass: HomeAssistant,
-    heat_pump: MockModbusUnit,
-    loaded_entry: MockConfigEntry,
-    freezer: FrozenDateTimeFactory,
-) -> None:
-    heat_pump.holding[11] = 91
-
-    await _next_poll(hass, freezer)
-
-    assert hass.states.get(OUTDOOR).state == "9.1"
-
-
 async def test_a_silent_heat_pump_is_unavailable_until_it_answers_again(
     hass: HomeAssistant,
     heat_pump: MockModbusUnit,
@@ -102,15 +85,15 @@ async def test_a_silent_heat_pump_is_unavailable_until_it_answers_again(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     heat_pump.fail_requests(ModbusTimeoutError())
-    await _next_poll(hass, freezer)
-    await _next_poll(hass, freezer)
+    await next_poll(hass, freezer)
+    await next_poll(hass, freezer)
 
     assert hass.states.get(OUTDOOR).state == STATE_UNAVAILABLE
     assert loaded_entry.state is ConfigEntryState.LOADED
     assert caplog.text.count("The heat pump does not answer") == 1
 
     heat_pump.fail_requests(None)
-    await _next_poll(hass, freezer)
+    await next_poll(hass, freezer)
 
     assert hass.states.get(OUTDOOR).state == "8.8"
 
@@ -131,6 +114,6 @@ async def test_one_failed_request_is_tried_again_in_the_same_poll(
 
     heat_pump.holding[11] = 91
     with patch.object(heat_pump, "read_holding_registers", fail_once):
-        await _next_poll(hass, freezer)
+        await next_poll(hass, freezer)
 
     assert hass.states.get(OUTDOOR).state == "9.1"

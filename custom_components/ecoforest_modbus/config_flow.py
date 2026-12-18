@@ -86,7 +86,7 @@ def _form_values(data: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _async_check(hass: HomeAssistant, data: dict[str, Any]) -> str | None:
-    """Ask the heat pump who it is; return an error key, or ``None`` if fine."""
+    """Ask the heat pump who it is, and return an error key or ``None`` if fine."""
     params = modbus_params(data[CONF_HOST], data[CONF_PORT])
     try:
         async with async_get_temporary_unit(hass, params, data[CONF_UNIT_ID]) as unit:

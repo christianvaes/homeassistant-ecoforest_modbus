@@ -60,6 +60,15 @@
   },
   "entity": {
     "select": {
+      "curve_correction": {
+        "state": {
+          "minus_2": "−2 °C",
+          "minus_4": "−4 °C",
+          "none": "0 °C",
+          "plus_2": "+2 °C",
+          "plus_4": "+4 °C"
+        }
+      },
       "heat_pump": {
         "state": {
           "emergency": "Mode secours",
@@ -79,9 +88,37 @@
       "activity": {
         "state": {
           "cooling": "Rafraîchit",
+          "defrosting": "Dégivrage",
           "heating": "Chauffe",
           "hot_water": "Eau chaude",
           "idle": "Inactif"
+        }
+      },
+      "alarm_cause": {
+        "state": {
+          "high_discharge_pressure": "Haute pression de refoulement",
+          "high_discharge_temperature": "Température de refoulement élevée",
+          "high_inverter_temperature": "Température de l'inverter élevée",
+          "low_brine_circuit_pressure": "Pression du circuit de saumure basse",
+          "low_brine_inlet_temperature": "Température d'entrée de saumure basse",
+          "low_brine_outlet_temperature": "Température de sortie de saumure basse",
+          "low_evaporation": "Débit évaporateur faible / température d'évaporation basse / LOP",
+          "low_heating_circuit_pressure": "Pression du circuit chauffage/rafraîchissement basse",
+          "low_suction_pressure": "Basse pression d'aspiration",
+          "low_superheat": "Surchauffe basse",
+          "none": "Aucune",
+          "other": "Autre alarme (voir l'écran)",
+          "probe_ai1": "Défaut sonde Ai1 : température d'aspiration du compresseur",
+          "probe_ai10": "Défaut sonde Ai10 : température du ballon",
+          "probe_ai11": "Défaut sonde Ai11 : température extérieure",
+          "probe_ai2": "Défaut sonde Ai2 : pression d'aspiration du compresseur",
+          "probe_ai3": "Défaut sonde Ai3 : pression de refoulement du compresseur",
+          "probe_ai4": "Défaut sonde Ai4 : température de sortie de la saumure",
+          "probe_ai5": "Défaut sonde Ai5 : température de retour de la saumure",
+          "probe_ai6": "Défaut sonde Ai6 : pression du circuit de saumure",
+          "probe_ai7": "Défaut sonde Ai7 : température de départ chauffage",
+          "probe_ai8": "Défaut sonde Ai8 : température de retour chauffage",
+          "probe_ai9": "Défaut sonde Ai9 : pression du circuit de chauffage"
         }
       }
     },
@@ -98,6 +135,18 @@
     "cannot_connect": {
       "message": "La pompe à chaleur ne répond pas. Vérifiez que la passerelle est allumée et joignable."
     },
+    "closing": {
+      "message": "L'intégration s'arrête ou redémarre, le réglage n'a donc pas été modifié. Réessayez dans un instant."
+    },
+    "curve_point_unknown": {
+      "message": "Un autre point de la courbe de chauffe a une valeur hors de la plage connue, la courbe ne peut donc pas être vérifiée. Modifiez-le sur la pompe à chaleur elle-même."
+    },
+    "external_below_range": {
+      "message": "Le point extérieur ({external} °C) doit être plus bas que le point de non-chauffage ({range} °C)."
+    },
+    "highest_above_range": {
+      "message": "Le point le plus haut ({highest} °C) ne peut pas être plus bas que le point de non-chauffage ({range} °C)."
+    },
     "hot_water_out_of_range": {
       "message": "La température de l'eau chaude doit être comprise entre {min} et {max} °C."
     },
@@ -107,8 +156,20 @@
     "not_applied": {
       "message": "La pompe à chaleur a répondu, mais n'a pas pris la nouvelle valeur."
     },
+    "setting_out_of_range": {
+      "message": "Ce réglage doit être compris entre {min} et {max} °C."
+    },
+    "setting_unknown": {
+      "message": "La pompe à chaleur a pour ce réglage une valeur hors de la plage connue, il n'est donc pas modifié. Modifiez-le sur la pompe à chaleur elle-même."
+    },
     "write_failed": {
       "message": "La pompe à chaleur ne répond pas, le réglage n'a donc pas été modifié."
+    },
+    "write_refused": {
+      "message": "La pompe à chaleur a refusé cette valeur, le réglage n'a donc pas été modifié."
+    },
+    "write_unconfirmed": {
+      "message": "La pompe à chaleur n'a pas confirmé la nouvelle valeur. Le réglage a peut-être changé, vérifiez-le avant de réessayer."
     }
   }
 }

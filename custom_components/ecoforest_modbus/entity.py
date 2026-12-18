@@ -10,6 +10,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .coordinator import EcoforestCoordinator
 from .ecoforest import MANUFACTURER, MODEL
+from .settings import unique_id
 
 
 class EcoforestEntity(CoordinatorEntity[EcoforestCoordinator]):
@@ -25,7 +26,7 @@ class EcoforestEntity(CoordinatorEntity[EcoforestCoordinator]):
         self.entity_description = description
         entry = coordinator.config_entry
         # The controller has no serial number to read, so the entry names it.
-        self._attr_unique_id = f"{entry.entry_id}-{description.key}"
+        self._attr_unique_id = unique_id(entry.entry_id, description.key)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,

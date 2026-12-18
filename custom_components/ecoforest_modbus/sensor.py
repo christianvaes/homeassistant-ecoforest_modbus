@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -24,8 +25,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .coordinator import EcoforestConfigEntry, EcoforestCoordinator
-from .ecoforest import Activity, Reading
+from .coordinator import EcoforestConfigEntry
+from .ecoforest import ALARM_CAUSES, Activity, Reading
 from .entity import EcoforestEntity
 
 # The coordinator does the reading, so entities never update in parallel.
@@ -37,6 +38,7 @@ class EcoforestSensorDescription(SensorEntityDescription):
     """A sensor and how to take its value from a reading."""
 
     value_fn: Callable[[Reading], StateType]
+    attributes_fn: Callable[[Reading], Mapping[str, Any]] | None = None
 
 
 def _temperature(
@@ -70,7 +72,7 @@ def _power(
 def _performance(
     key: str, value_fn: Callable[[Reading], StateType]
 ) -> EcoforestSensorDescription:
-    """Describe a COP-like ratio; Home Assistant has no device class for it."""
+    """Describe a COP-like ratio. Home Assistant has no device class for it."""
     return EcoforestSensorDescription(
         key=key,
         translation_key=key,
@@ -150,6 +152,14 @@ SENSORS: tuple[EcoforestSensorDescription, ...] = (
         value_fn=lambda r: r.activity.value,
     ),
     EcoforestSensorDescription(
+        key="alarm_cause",
+        translation_key="alarm_cause",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(ALARM_CAUSES),
+        value_fn=lambda r: r.alarm_cause,
+        attributes_fn=lambda r: {"active": list(r.active_alarms)},
+    ),
+    EcoforestSensorDescription(
         key="compressor_hours",
         translation_key="compressor_hours",
         device_class=SensorDeviceClass.DURATION,
@@ -191,15 +201,13 @@ class EcoforestSensor(EcoforestEntity, SensorEntity):
 
     entity_description: EcoforestSensorDescription
 
-    def __init__(
-        self,
-        coordinator: EcoforestCoordinator,
-        description: EcoforestSensorDescription,
-    ) -> None:
-        """Show the value ``description`` takes from each reading."""
-        super().__init__(coordinator, description)
-
     @property
     def native_value(self) -> StateType:
-        """The value from the last poll; unknown when the pump gives none."""
+        """The value from the last poll, unknown when the pump gives none."""
         return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> Mapping[str, Any] | None:
+        """Extra values, such as every active alarm next to the cause."""
+        attributes_fn = self.entity_description.attributes_fn
+        return attributes_fn(self.coordinator.data) if attributes_fn else None

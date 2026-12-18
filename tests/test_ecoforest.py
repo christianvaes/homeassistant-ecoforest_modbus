@@ -2,24 +2,42 @@
 
 from __future__ import annotations
 
-from modbus_connection import ModbusSerialParams
+import math
+
+from modbus_connection import ModbusError, ModbusSerialParams
 from modbus_connection.mock import MockModbusUnit, ReadEvent, WriteEvent
 import pytest
 
 from custom_components.ecoforest_modbus.ecoforest import (
+    COOLING_FIXED_SUPPLY,
+    CURVE_CORRECTION,
+    CURVE_EXTERNAL_POINT,
+    CURVE_HIGHEST_POINT,
+    CURVE_RANGE_POINT,
+    DEFROST_MODE,
     HEAT_PUMP_MODE,
     HOT_WATER_ENABLED,
     HOT_WATER_SETPOINT,
     OPERATING_MODE,
     Activity,
+    CurveCorrection,
     HeatPumpMode,
+    InvalidCurveError,
+    Layout,
     NotAppliedError,
     NotEcoforestError,
     OperatingMode,
+    OutOfRangeError,
+    Register,
+    SettingValue,
+    UnconfirmedWriteError,
+    UnknownSettingError,
+    async_check_curve,
     async_probe,
     async_read,
     async_read_dump,
     async_write,
+    encode,
     modbus_params,
 )
 
@@ -56,6 +74,15 @@ async def test_reading_matches_the_capture(heat_pump: MockModbusUnit) -> None:
     assert reading.operating_mode is OperatingMode.HEAT
     assert reading.heat_pump_mode is HeatPumpMode.ON
     assert reading.alarm is False
+    assert reading.alarm_cause == "none"
+    assert reading.active_alarms == ()
+    assert reading.layout == Layout(heating_curve=True, cooling_enabled=True)
+    assert reading.curve_correction is CurveCorrection.NONE
+    assert reading.curve_highest_point == 42.0
+    assert reading.curve_external_point == 0.0
+    assert reading.curve_range_point == 21.0
+    assert reading.heating_fixed_supply == 40.0
+    assert reading.cooling_fixed_supply == 18.0
     assert reading.firmware == "0.4.52"
 
 
@@ -66,9 +93,9 @@ async def test_a_poll_is_the_same_six_requests(heat_pump: MockModbusUnit) -> Non
         ReadEvent("holding", 1, 97),
         ReadEvent("holding", 202, 1),
         ReadEvent("holding", 5002, 82),
-        ReadEvent("holding", 5144, 44),
-        ReadEvent("holding", 5281, 7),
-        ReadEvent("coil", 50, 79),
+        ReadEvent("holding", 5140, 48),
+        ReadEvent("holding", 5277, 11),
+        ReadEvent("coil", 1, 163),
     ]
 
 
@@ -143,14 +170,6 @@ async def test_operating_mode(
     assert (await async_read(heat_pump)).operating_mode is expected
 
 
-async def test_alarm_is_on_when_the_no_alarm_coil_drops(
-    heat_pump: MockModbusUnit,
-) -> None:
-    heat_pump.coil[50] = False
-
-    assert (await async_read(heat_pump)).alarm is True
-
-
 async def test_counters_use_their_high_part(heat_pump: MockModbusUnit) -> None:
     heat_pump.holding[5080] = 12
     heat_pump.holding[5081] = 21
@@ -219,60 +238,317 @@ async def test_heat_pump_mode(
 
 
 @pytest.mark.parametrize(
-    ("target", "value"),
+    ("target", "value", "old", "sent"),
     [
-        (HOT_WATER_SETPOINT, 500),
-        (HOT_WATER_ENABLED, 0),
-        (HEAT_PUMP_MODE, 0),
-        (OPERATING_MODE, 2),
+        (HOT_WATER_SETPOINT, 50.0, 450, 500),
+        (HOT_WATER_ENABLED, False, 1, 0),
+        (HEAT_PUMP_MODE, HeatPumpMode.OFF, 1, 0),
+        (OPERATING_MODE, OperatingMode.AUTO, 0, 2),
+        (CURVE_CORRECTION, CurveCorrection.PLUS_2, 2, 3),
     ],
 )
-async def test_a_setting_is_written_and_read_back(
-    heat_pump: MockModbusUnit, writes: list[WriteEvent], target: tuple, value: int
+async def test_a_setting_is_encoded_written_and_read_back(
+    heat_pump: MockModbusUnit,
+    writes: list[WriteEvent],
+    *,
+    target: Register,
+    value: SettingValue,
+    old: int,
+    sent: int,
 ) -> None:
-    await async_write(heat_pump, target, value)
+    change = await async_write(heat_pump, target, value)
 
-    space, address = target
-    assert [(e.register_type, e.address) for e in writes] == [(space, address)]
-    assert writes[0].function_code == (6 if space == "holding" else 5)
+    assert change is not None
+    assert (change.target, change.old, change.new) == (target, old, sent)
+    assert [(e.register_type, e.address) for e in writes] == [tuple(target)]
+    assert writes[0].values in ([sent], [bool(sent)])
+    assert writes[0].function_code == (6 if target.space == "holding" else 5)
 
 
 async def test_any_other_address_is_refused_before_a_request(
     heat_pump: MockModbusUnit, writes: list[WriteEvent]
 ) -> None:
     with pytest.raises(ValueError, match="not writable"):
-        await async_write(heat_pump, ("holding", 74), 0)
+        await async_write(heat_pump, Register("holding", 74), 0.0)
 
     assert writes == []
 
 
 async def test_a_value_that_does_not_read_back_is_an_error(
-    heat_pump: MockModbusUnit, monkeypatch: pytest.MonkeyPatch
+    heat_pump: MockModbusUnit,
 ) -> None:
-    monkeypatch.setattr(
-        "custom_components.ecoforest_modbus.ecoforest.READ_BACK_RETRY", 0
-    )
     heat_pump.on_write(lambda event: heat_pump.holding.__setitem__(17, 450))
 
     with pytest.raises(NotAppliedError):
-        await async_write(heat_pump, HOT_WATER_SETPOINT, 500)
+        await async_write(heat_pump, HOT_WATER_SETPOINT, 50.0)
 
 
 async def test_a_value_that_reads_back_late_is_accepted(
     heat_pump: MockModbusUnit, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        "custom_components.ecoforest_modbus.ecoforest.READ_BACK_RETRY", 0
-    )
     read = heat_pump.read_holding_registers
-    first = [True]
+    # The check before the write and the first read back still see 45.0.
+    stale = [450, 450]
 
     async def late(address: int, count: int) -> list[int]:
-        if address == 17 and first:
-            first.clear()
-            return [450]
+        if address == 17 and stale:
+            return [stale.pop()]
         return await read(address, count)
 
     monkeypatch.setattr(heat_pump, "read_holding_registers", late)
 
-    await async_write(heat_pump, HOT_WATER_SETPOINT, 500)
+    assert await async_write(heat_pump, HOT_WATER_SETPOINT, 50.0) is not None
+
+
+async def test_a_setting_that_already_holds_the_value_is_not_written(
+    heat_pump: MockModbusUnit, writes: list[WriteEvent]
+) -> None:
+    change = await async_write(heat_pump, HOT_WATER_SETPOINT, 45.0)
+
+    assert change is None
+    assert writes == []
+
+
+async def test_a_negative_setting_is_written_as_16_bits(
+    heat_pump: MockModbusUnit, writes: list[WriteEvent]
+) -> None:
+    await async_write(heat_pump, CURVE_EXTERNAL_POINT, -0.5)
+
+    assert [(e.address, e.values) for e in writes] == [(35, [0xFFFB])]
+    assert (await async_read(heat_pump)).curve_external_point == -0.5
+
+
+@pytest.mark.parametrize(
+    ("coils", "cause", "active"),
+    [
+        ({}, "none", ()),
+        ({18: True}, "high_discharge_pressure", ("high_discharge_pressure",)),
+        (
+            {18: True, 17: True},
+            "low_brine_inlet_temperature",
+            ("low_brine_inlet_temperature", "high_discharge_pressure"),
+        ),
+        ({39: True}, "low_evaporation", ("low_evaporation",)),
+        ({33: True, 39: True}, "low_evaporation", ("low_evaporation",)),
+        ({24: True}, "other", ("coil_24",)),
+        # A named alarm wins over one without a name on a lower coil.
+        (
+            {1: True, 18: True},
+            "high_discharge_pressure",
+            ("coil_1", "high_discharge_pressure"),
+        ),
+        # Coils 29 and 30 are settings, so this alarm has no known cause.
+        ({29: True, 30: True}, "other", ()),
+    ],
+)
+async def test_alarm_cause_names_the_lowest_alarm(
+    heat_pump: MockModbusUnit, coils: dict[int, bool], cause: str, active: tuple
+) -> None:
+    alarm = bool(coils) or cause == "other"
+    heat_pump.coil[50] = not alarm
+    for address, value in coils.items():
+        heat_pump.coil[address] = value
+
+    reading = await async_read(heat_pump)
+
+    assert reading.alarm is alarm
+    assert reading.alarm_cause == cause
+    assert reading.active_alarms == active
+
+
+async def test_a_latched_alarm_coil_without_alarm_shows_none(
+    heat_pump: MockModbusUnit,
+) -> None:
+    heat_pump.coil[18] = True
+
+    reading = await async_read(heat_pump)
+
+    assert reading.alarm_cause == "none"
+    assert reading.active_alarms == ("high_discharge_pressure",)
+
+
+async def test_a_setting_outside_its_range_is_unknown(
+    heat_pump: MockModbusUnit,
+) -> None:
+    heat_pump.holding[17] = signed(95.0)
+    heat_pump.holding[36] = signed(70.0)
+    heat_pump.holding[54] = signed(-5.0)
+    heat_pump.holding[5140] = 9
+
+    reading = await async_read(heat_pump)
+
+    assert reading.hot_water_setpoint is None
+    assert reading.curve_highest_point is None
+    assert reading.cooling_fixed_supply is None
+    assert reading.curve_correction is None
+
+
+async def test_the_layout_follows_the_coils(heat_pump: MockModbusUnit) -> None:
+    heat_pump.coil[118] = False
+    heat_pump.coil[163] = False
+
+    reading = await async_read(heat_pump)
+
+    assert reading.layout == Layout(heating_curve=False, cooling_enabled=False)
+
+
+@pytest.mark.parametrize(
+    ("target", "degrees", "raw"),
+    [
+        (CURVE_HIGHEST_POINT, 45.5, 455),
+        (CURVE_EXTERNAL_POINT, -15.0, -150),
+        (CURVE_HIGHEST_POINT, 40.3, 405),
+        (CURVE_HIGHEST_POINT, 42.25, 425),
+        (CURVE_EXTERNAL_POINT, -0.75, -10),
+        (CURVE_HIGHEST_POINT, 42.2222, 420),
+        (HOT_WATER_SETPOINT, 45.3, 450),
+        (HOT_WATER_SETPOINT, 45.5, 460),
+    ],
+)
+def test_encode_rounds_to_the_step(target: Register, degrees: float, raw: int) -> None:
+    assert encode(target, degrees) == raw
+
+
+@pytest.mark.parametrize(
+    ("target", "degrees"),
+    [
+        (CURVE_HIGHEST_POINT, 55.5),
+        (COOLING_FIXED_SUPPLY, 5.5),
+        (HOT_WATER_SETPOINT, 90.0),
+    ],
+)
+def test_encode_refuses_a_value_out_of_range(target: Register, degrees: float) -> None:
+    with pytest.raises(OutOfRangeError):
+        encode(target, degrees)
+
+
+@pytest.mark.parametrize(
+    ("target", "value"),
+    [
+        (CURVE_HIGHEST_POINT, True),
+        (CURVE_CORRECTION, 3.0),
+        (HEAT_PUMP_MODE, OperatingMode.COOL),
+        (HOT_WATER_ENABLED, 1.0),
+    ],
+)
+def test_encode_refuses_the_wrong_kind_of_value(
+    target: Register, value: SettingValue
+) -> None:
+    with pytest.raises(TypeError):
+        encode(target, value)
+
+
+async def test_a_curve_point_is_checked_before_it_is_written(
+    heat_pump: MockModbusUnit, writes: list[WriteEvent]
+) -> None:
+    with pytest.raises(InvalidCurveError):
+        await async_write(heat_pump, CURVE_HIGHEST_POINT, 20.0)
+
+    assert writes == []
+
+
+@pytest.mark.parametrize(
+    ("target", "degrees"),
+    [
+        (CURVE_HIGHEST_POINT, 30.0),
+        (CURVE_EXTERNAL_POINT, -10.0),
+        (CURVE_RANGE_POINT, 25.0),
+        (CURVE_HIGHEST_POINT, 21.0),
+    ],
+)
+async def test_a_curve_that_still_falls_is_accepted(
+    heat_pump: MockModbusUnit, target: tuple, degrees: float
+) -> None:
+    await async_check_curve(heat_pump, target, degrees)
+
+
+@pytest.mark.parametrize(
+    ("target", "degrees", "rule"),
+    [
+        (CURVE_EXTERNAL_POINT, 21.0, "external_below_range"),
+        (CURVE_RANGE_POINT, -1.0, "external_below_range"),
+        (CURVE_HIGHEST_POINT, 20.5, "highest_above_range"),
+        (CURVE_RANGE_POINT, 42.5, "highest_above_range"),
+    ],
+)
+async def test_a_curve_the_wrong_way_round_is_refused(
+    heat_pump: MockModbusUnit, target: tuple, degrees: float, rule: str
+) -> None:
+    with pytest.raises(InvalidCurveError) as caught:
+        await async_check_curve(heat_pump, target, degrees)
+
+    assert caught.value.rule == rule
+
+
+async def test_defrosting_comes_before_hot_water(heat_pump: MockModbusUnit) -> None:
+    heat_pump.holding[5277] = DEFROST_MODE
+    heat_pump.coil[58] = True
+
+    assert (await async_read(heat_pump)).activity is Activity.DEFROSTING
+
+
+@pytest.mark.parametrize(
+    ("target", "address", "held", "value"),
+    [
+        (OPERATING_MODE, 5024, 7, OperatingMode.HEAT),
+        (HEAT_PUMP_MODE, 5058, 9, HeatPumpMode.ON),
+        (HOT_WATER_SETPOINT, 17, signed(95.0), 50.0),
+        (CURVE_CORRECTION, 5140, 9, CurveCorrection.PLUS_2),
+    ],
+)
+async def test_an_unknown_value_is_never_overwritten(
+    heat_pump: MockModbusUnit,
+    writes: list[WriteEvent],
+    *,
+    target: Register,
+    address: int,
+    held: int,
+    value: SettingValue,
+) -> None:
+    heat_pump.holding[address] = held
+
+    with pytest.raises(UnknownSettingError):
+        await async_write(heat_pump, target, value)
+
+    assert writes == []
+
+
+async def test_a_curve_with_an_unknown_point_cannot_be_judged(
+    heat_pump: MockModbusUnit, writes: list[WriteEvent]
+) -> None:
+    heat_pump.holding[34] = signed(80.0)
+
+    with pytest.raises(UnknownSettingError) as caught:
+        await async_write(heat_pump, CURVE_HIGHEST_POINT, 40.0)
+
+    assert caught.value.target == CURVE_RANGE_POINT
+    assert writes == []
+
+
+async def test_no_answer_after_the_write_is_unconfirmed(
+    heat_pump: MockModbusUnit,
+    writes: list[WriteEvent],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    read = heat_pump.read_holding_registers
+    calls = [0]
+
+    async def stops_after_the_write(address: int, count: int) -> list[int]:
+        calls[0] += 1
+        if calls[0] > 1:
+            raise ModbusError("no answer")
+        return await read(address, count)
+
+    monkeypatch.setattr(heat_pump, "read_holding_registers", stops_after_the_write)
+
+    with pytest.raises(UnconfirmedWriteError) as caught:
+        await async_write(heat_pump, COOLING_FIXED_SUPPLY, 19.0)
+
+    assert (caught.value.change.old, caught.value.change.new) == (180, 190)
+    assert len(writes) == 1
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf])
+def test_encode_refuses_a_value_that_is_not_a_number(value: float) -> None:
+    with pytest.raises(OutOfRangeError):
+        encode(CURVE_HIGHEST_POINT, value)
