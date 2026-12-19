@@ -20,6 +20,7 @@ from .conftest import setup_entry
 
 ENTITY_IDS = [
     "binary_sensor.ecoforest_ecogeo_alarm",
+    "image.ecoforest_ecogeo_heating_curve",
     "number.ecoforest_ecogeo_cooling_supply_temperature",
     "number.ecoforest_ecogeo_heating_curve_external_point",
     "number.ecoforest_ecogeo_heating_curve_highest_point",

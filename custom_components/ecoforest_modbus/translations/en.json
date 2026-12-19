@@ -64,6 +64,11 @@
         "name": "Alarm"
       }
     },
+    "image": {
+      "heating_curve": {
+        "name": "Heating curve"
+      }
+    },
     "number": {
       "cooling_fixed_supply": {
         "name": "Cooling supply temperature"

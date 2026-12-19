@@ -71,6 +71,7 @@ async def test_diagnostic_sensors_are_marked(
         entry.entity_id.removeprefix(PREFIX)
         for entry in entries
         if entry.entity_category is EntityCategory.DIAGNOSTIC
+        and entry.domain == "sensor"
     }
 
     assert diagnostic == DIAGNOSTIC

@@ -22,6 +22,8 @@ Features:
   auto mode.
 - **Heating and cooling settings**: make the heating curve warmer or cooler,
   change the curve itself, and set the supply temperature for cooling.
+- **Heating curve image**: see your heating curve as a picture, with the
+  current target supply temperature on it.
 - **Status**: see if it is heating, making hot water, cooling or idle, and
   which alarm it has when something is wrong.
 - **Power and efficiency**: see the power it uses, the heat or cooling it
@@ -115,6 +117,9 @@ These are under *Diagnostic* on the device page:
 | Compressor starts | Total since the heat pump was installed |
 | Heat, cooling and electricity, last 12 months | In kWh, as counted by the heat pump |
 
+Also under *Diagnostic* is the image *Heating curve*. See
+[Heating curve](#heating-curve).
+
 ## How the heat pump works
 
 - **Heating and cooling**: your thermostat asks for it when the room is too
@@ -162,6 +167,27 @@ change them.
 | Heating curve external point | The cold outdoor temperature where the highest point applies |
 | Heating curve range point | The outdoor temperature where heating stops. At this point the supply equals the outdoor temperature |
 | Heating fixed supply temperature | The supply temperature when the heat pump heats with a fixed temperature instead of a curve |
+
+The image *Heating curve* shows the curve with the values of the points on the
+axes, as the display of the heat pump does. The supply values include the
+correction, which is shown at the top right. The blue dot is the current
+*Heating supply target*. On the slope the dot sits where the target is on the
+curve. That can differ from the outdoor temperature of this moment, because
+the heat pump follows a damped outdoor temperature. On the flat part the
+target is the same at any outdoor temperature, so the dot sits at the current
+outdoor temperature. The dot is missing when the target does not come from the
+curve, for example on a warm day. The image does not show a maximum supply
+temperature your installer may have set.
+
+<img src="images/heating-curve.svg" alt="The heating curve image: flat at 42 °C up to 0 °C outdoor, then down to 21 °C at 21 °C outdoor, with the current target of 37 °C on the curve" width="500">
+
+To add it to a dashboard, use a *Picture entity* card:
+
+```yaml
+type: picture-entity
+entity: image.ecoforest_ecogeo_heating_curve
+show_state: false
+```
 
 The names are the same as in eModul. The external point must stay below the
 range point, and the highest point must not be lower than the range point. To

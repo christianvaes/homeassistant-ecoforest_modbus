@@ -38,7 +38,7 @@ from .ecoforest import (
     async_read,
     async_write as async_write_setting,
 )
-from .settings import remove_settings_that_do_not_apply
+from .settings import remove_entities_that_do_not_apply
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -138,9 +138,9 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
         if now - self._seen_since < LAYOUT_HOLD or layout == self._settled_layout:
             return
         self._settled_layout = layout
-        remove_settings_that_do_not_apply(self.hass, self.config_entry.entry_id, layout)
+        remove_entities_that_do_not_apply(self.hass, self.config_entry.entry_id, layout)
         if layout != self._shown_layout:
-            _LOGGER.debug("Layout changed to %s, updating the settings", layout)
+            _LOGGER.debug("Layout changed to %s, updating the entities", layout)
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
     async def async_write(self, target: Register, value: SettingValue) -> None:

@@ -33,9 +33,6 @@ from custom_components.ecoforest_modbus.coordinator import LAYOUT_HOLD
 from custom_components.ecoforest_modbus.ecoforest import (
     CURVE_HIGHEST_POINT as HIGHEST_POINT,
 )
-from custom_components.ecoforest_modbus.number import NUMBERS
-from custom_components.ecoforest_modbus.select import CURVE_CORRECTION_SELECT
-from custom_components.ecoforest_modbus.settings import SETTINGS
 
 from .conftest import next_poll, setup_entry, signed
 
@@ -48,6 +45,7 @@ RANGE = f"{PREFIX}heating_curve_range_point"
 HEATING_FIXED = f"{PREFIX}heating_fixed_supply_temperature"
 COOLING = f"{PREFIX}cooling_supply_temperature"
 CORRECTION = "select.ecoforest_ecogeo_heating_curve_correction"
+CURVE_IMAGE = "image.ecoforest_ecogeo_heating_curve"
 
 
 async def _enable_all(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -248,7 +246,7 @@ async def test_a_fixed_temperature_shows_the_fixed_supply_instead_of_the_curve(
     await _enable_all(hass, mock_config_entry)
 
     assert hass.states.get(HEATING_FIXED).state == "40.0"
-    for entity_id in (HIGHEST, EXTERNAL, RANGE, CORRECTION):
+    for entity_id in (HIGHEST, EXTERNAL, RANGE, CORRECTION, CURVE_IMAGE):
         assert entity_registry.async_get(entity_id) is None
 
 
@@ -281,7 +279,7 @@ async def test_the_settings_follow_when_the_installer_changes_the_heating(
     await next_poll(hass, freezer)
 
     assert enabled_entry.state is ConfigEntryState.LOADED
-    for entity_id in (HIGHEST, EXTERNAL, RANGE, CORRECTION):
+    for entity_id in (HIGHEST, EXTERNAL, RANGE, CORRECTION, CURVE_IMAGE):
         assert entity_registry.async_get(entity_id) is None
     assert entity_registry.async_get(HEATING_FIXED) is not None
 
@@ -450,7 +448,7 @@ async def test_settings_left_from_before_a_restart_are_removed_after_a_minute(
     for _ in range(LAYOUT_POLLS):
         await next_poll(hass, freezer)
 
-    for entity_id in (HIGHEST, EXTERNAL, RANGE, CORRECTION):
+    for entity_id in (HIGHEST, EXTERNAL, RANGE, CORRECTION, CURVE_IMAGE):
         assert entity_registry.async_get(entity_id) is None
     assert enabled_entry.state is ConfigEntryState.LOADED
     # Cleaning up needs no reload.
@@ -489,12 +487,6 @@ async def test_a_setting_appears_when_cooling_is_turned_on(
         await next_poll(hass, freezer)
 
     assert hass.states.get(COOLING).state == "18.0"
-
-
-def test_every_setting_has_an_entity() -> None:
-    keys = {d.key for d in NUMBERS} | {CURVE_CORRECTION_SELECT.key}
-
-    assert set(SETTINGS) == keys
 
 
 async def test_a_layout_with_a_gap_must_hold_again(

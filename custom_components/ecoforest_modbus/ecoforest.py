@@ -133,6 +133,11 @@ class CurveCorrection(IntEnum):
     PLUS_2 = 3
     PLUS_4 = 4
 
+    @property
+    def degrees(self) -> int:
+        """The shift in degrees: each step is 2 °C."""
+        return (self - CurveCorrection.NONE) * 2
+
 
 ALARM_COILS: Mapping[int, str] = MappingProxyType(
     {
@@ -618,7 +623,7 @@ def encode(target: Register, value: SettingValue) -> int:
     if not math.isfinite(value):
         raise OutOfRangeError(target, low, high)
     # Hot water is set in whole degrees, as the app of Ecoforest does.
-    degrees = math.floor(value + 0.5) if target == HOT_WATER_SETPOINT else _snap(value)
+    degrees = round_half_up(value) if target == HOT_WATER_SETPOINT else _snap(value)
     if not low <= degrees <= high:
         raise OutOfRangeError(target, low, high)
     return round(degrees * 10)
@@ -643,14 +648,33 @@ def _is_known(target: Register, raw: int) -> bool:
     return raw in {0, 1}
 
 
-async def async_check_curve(unit: ModbusUnit, target: Register, degrees: float) -> None:
-    """Refuse a curve point that turns the heating curve the wrong way round.
+def round_half_up(value: float) -> int:
+    """Round to a whole number, halves up (``round`` rounds halves to even)."""
+    return math.floor(value + 0.5)
+
+
+def broken_curve_rule(
+    highest: float, external: float, range_point: float
+) -> CurveRule | None:
+    """Return the rule a heating curve breaks, ``None`` for a valid curve.
 
     The curve runs from the highest point at the external outdoor temperature
     down to the range point, where supply and outdoor temperature are equal.
     So the external point must be below the range point, and the highest
-    point must not be below it. The other points are read fresh, as eModul or
-    the thermostat may have changed them since the last poll.
+    point must not be below it.
+    """
+    if external >= range_point:
+        return CurveRule.EXTERNAL_BELOW_RANGE
+    if highest < range_point:
+        return CurveRule.HIGHEST_ABOVE_RANGE
+    return None
+
+
+async def async_check_curve(unit: ModbusUnit, target: Register, degrees: float) -> None:
+    """Refuse a curve point that turns the heating curve the wrong way round.
+
+    The other points are read fresh, as eModul or the thermostat may have
+    changed them since the last poll.
     """
     first = CURVE_POINTS[0].address
     values = await unit.read_holding_registers(first, len(CURVE_POINTS))
@@ -666,14 +690,8 @@ async def async_check_curve(unit: ModbusUnit, target: Register, degrees: float) 
     highest = points[CURVE_HIGHEST_POINT]
     external = points[CURVE_EXTERNAL_POINT]
     range_point = points[CURVE_RANGE_POINT]
-    if external >= range_point:
-        raise InvalidCurveError(
-            CurveRule.EXTERNAL_BELOW_RANGE, highest, external, range_point
-        )
-    if highest < range_point:
-        raise InvalidCurveError(
-            CurveRule.HIGHEST_ABOVE_RANGE, highest, external, range_point
-        )
+    if (rule := broken_curve_rule(highest, external, range_point)) is not None:
+        raise InvalidCurveError(rule, highest, external, range_point)
 
 
 async def async_write(
