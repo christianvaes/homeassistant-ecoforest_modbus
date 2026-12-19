@@ -179,7 +179,7 @@ outdoor temperature. The dot is missing when the target does not come from the
 curve, for example on a warm day. The image does not show a maximum supply
 temperature your installer may have set.
 
-<img src="images/heating-curve.svg" alt="The heating curve image: flat at 42 °C up to 0 °C outdoor, then down to 21 °C at 21 °C outdoor, with the current target of 37 °C on the curve" width="500">
+<img src="images/heating-curve.png" alt="The heating curve image: flat at 42 °C up to 0 °C outdoor, then down to 21 °C at 21 °C outdoor, with the current target of 34 °C on the curve" width="500">
 
 To add it to a dashboard, use a *Picture entity* card:
 

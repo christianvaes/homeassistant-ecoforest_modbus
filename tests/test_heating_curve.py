@@ -22,7 +22,7 @@ from custom_components.ecoforest_modbus.heating_curve import (
 )
 
 SVG = "{http://www.w3.org/2000/svg}"
-README_IMAGE = Path(__file__).parents[1] / "images" / "heating-curve.svg"
+EXPECTED_IMAGE = Path(__file__).parent / "fixtures" / "heating-curve.svg"
 MINE = CurveInput(
     highest=42, external=0, range_point=21, correction=0, target=37.3, outdoor=8.8
 )
@@ -58,13 +58,11 @@ def test_an_unknown_or_invalid_curve_is_not_drawn(changes: dict[str, float]) -> 
     assert render(replace(MINE, **changes)) is None
 
 
-def test_my_curve_matches_the_readme_image() -> None:
-    """The README shows this image.
-
-    After a change to the drawing, write ``render(MINE)`` to the file and look
-    at it before committing.
+def test_my_curve_matches_the_expected_image() -> None:
+    """After a change to the drawing, write ``render(MINE)`` to the file and
+    look at it before committing. Also take a new screenshot for the README.
     """
-    assert render(MINE) == README_IMAGE.read_bytes()
+    assert render(MINE) == EXPECTED_IMAGE.read_bytes()
 
 
 @pytest.mark.parametrize(
