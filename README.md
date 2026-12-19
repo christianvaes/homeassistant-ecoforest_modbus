@@ -9,8 +9,8 @@
 [![Donate](https://img.shields.io/badge/Donate-PayPal-00457C)](https://www.paypal.com/donate/?business=FAQ9J5JDQY7NW&no_recurring=1&currency_code=EUR)
 <!-- ha-marketplace:exclude-end -->
 
-Monitor and control your [Ecoforest](https://ecoforest.com) ecoGEO heat pump
-in Home Assistant, locally over Modbus.
+Monitor and control your Ecoforest ecoGEO heat pump in Home Assistant,
+locally over Modbus.
 
 <img src="images/dashboard.png" alt="A dashboard with the heat output, power, temperatures, hot water, efficiency and the controls of the heat pump">
 
