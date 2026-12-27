@@ -94,7 +94,7 @@ OPTIONS_SCHEMA = probatio.Schema(
     {
         # No default, so the sensor can be taken away again.
         probatio.Optional(CONF_ROOM_SENSOR): ROOM_SENSOR,
-        probatio.Optional(CONF_ROOM_CORRECTION): NumberSelector(
+        probatio.Optional(CONF_ROOM_CORRECTION, default=0): NumberSelector(
             NumberSelectorConfig(
                 min=-5,
                 max=5,

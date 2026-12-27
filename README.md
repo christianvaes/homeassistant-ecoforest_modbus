@@ -149,7 +149,8 @@ and Home Assistant turns on the heating or cooling until the desired temperature
 is reached.
 
 Use it next to your current thermostat or as a replacement. If you use both, the
-heat pump heats when one of them asks for heat.
+heat pump heats when one of them asks for heat. Do you have a th-Touch?
+See [Known limitations](#known-limitations) first.
 
 It is disabled by default. To set it up:
 
@@ -196,8 +197,9 @@ energy meter measures a little more.
 
 - The room temperature of a th-Touch or other wired thermostat cannot be
   read. The thermostat of this integration uses a sensor of your choice.
-- Not tested yet: the thermostat, alarms, defrosting, cooling and the fixed
-  heating supply.
+- A th-Touch can overwrite the water temperature set by the thermostat of this
+  integration, even when the th-Touch does not ask for heat. The water can then
+  stay cooler than your heating curve.
 
 ## Troubleshooting
 

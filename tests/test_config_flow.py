@@ -293,5 +293,5 @@ async def test_options_without_a_sensor_leave_it_out(
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {}
+    assert entry.options == {CONF_ROOM_CORRECTION: 0}
     assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is None
