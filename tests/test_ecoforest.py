@@ -9,6 +9,9 @@ from modbus_connection.mock import MockModbusUnit, ReadEvent, WriteEvent
 import pytest
 
 from custom_components.ecoforest_modbus.ecoforest import (
+    BUS_COOLING_SUPPLY,
+    BUS_DEMAND,
+    BUS_HEATING_SUPPLY,
     COOLING_FIXED_SUPPLY,
     CURVE_CORRECTION,
     CURVE_EXTERNAL_POINT,
@@ -21,6 +24,8 @@ from custom_components.ecoforest_modbus.ecoforest import (
     OPERATING_MODE,
     Activity,
     CurveCorrection,
+    CurveStart,
+    Demand,
     HeatPumpMode,
     InvalidCurveError,
     Layout,
@@ -29,6 +34,7 @@ from custom_components.ecoforest_modbus.ecoforest import (
     OperatingMode,
     OutOfRangeError,
     Register,
+    Season,
     SettingValue,
     UnconfirmedWriteError,
     UnknownSettingError,
@@ -91,9 +97,9 @@ async def test_a_poll_is_the_same_six_requests(heat_pump: MockModbusUnit) -> Non
 
     assert heat_pump.read_events == [
         ReadEvent("holding", 1, 97),
-        ReadEvent("holding", 202, 1),
+        ReadEvent("holding", 135, 68),
         ReadEvent("holding", 5002, 82),
-        ReadEvent("holding", 5140, 48),
+        ReadEvent("holding", 5140, 88),
         ReadEvent("holding", 5277, 11),
         ReadEvent("coil", 1, 163),
     ]
@@ -415,6 +421,10 @@ def test_encode_rounds_to_the_step(target: Register, degrees: float, raw: int) -
         (CURVE_HIGHEST_POINT, 55.5),
         (COOLING_FIXED_SUPPLY, 5.5),
         (HOT_WATER_SETPOINT, 90.0),
+        (BUS_HEATING_SUPPLY, 14.9),
+        (BUS_HEATING_SUPPLY, 55.1),
+        (BUS_COOLING_SUPPLY, 30.1),
+        (BUS_HEATING_SUPPLY, math.nan),
     ],
 )
 def test_encode_refuses_a_value_out_of_range(target: Register, degrees: float) -> None:
@@ -429,6 +439,8 @@ def test_encode_refuses_a_value_out_of_range(target: Register, degrees: float) -
         (CURVE_CORRECTION, 3.0),
         (HEAT_PUMP_MODE, OperatingMode.COOL),
         (HOT_WATER_ENABLED, 1.0),
+        (BUS_DEMAND, 1),
+        (BUS_DEMAND, True),
     ],
 )
 def test_encode_refuses_the_wrong_kind_of_value(
@@ -552,3 +564,131 @@ async def test_no_answer_after_the_write_is_unconfirmed(
 def test_encode_refuses_a_value_that_is_not_a_number(value: float) -> None:
     with pytest.raises(OutOfRangeError):
         encode(CURVE_HIGHEST_POINT, value)
+
+
+@pytest.mark.parametrize(
+    ("summer", "winter", "season"),
+    [
+        (False, True, Season.WINTER),
+        (True, False, Season.SUMMER),
+        (False, False, None),
+        (True, True, None),
+    ],
+)
+async def test_season_follows_the_coils(
+    heat_pump: MockModbusUnit, summer: bool, winter: bool, season: Season | None
+) -> None:
+    heat_pump.coil[127] = summer
+    heat_pump.coil[128] = winter
+
+    assert (await async_read(heat_pump)).season is season
+
+
+async def test_the_bus_registers_are_read_raw(heat_pump: MockModbusUnit) -> None:
+    heat_pump.holding[5224] = 11
+    heat_pump.holding[135] = 278
+    heat_pump.holding[139] = 170
+    heat_pump.holding[5065] = 200
+
+    reading = await async_read(heat_pump)
+
+    assert (reading.bus_demand, reading.bus_heating_supply) == (11, 278)
+    assert (reading.bus_cooling_supply, reading.zone_target) == (170, 20.0)
+
+
+@pytest.mark.parametrize(
+    ("target", "value", "raw"),
+    [
+        (BUS_DEMAND, Demand.COOL, 2),
+        (BUS_HEATING_SUPPLY, 27.8, 278),
+        (BUS_HEATING_SUPPLY, 33.25, 332),
+        (BUS_COOLING_SUPPLY, 6.0, 60),
+    ],
+)
+def test_bus_values_are_encoded_in_tenths(
+    target: Register, value: SettingValue, raw: int
+) -> None:
+    assert encode(target, value) == raw
+
+
+async def test_any_supply_read_is_written_over(
+    heat_pump: MockModbusUnit, writes: list[WriteEvent]
+) -> None:
+    heat_pump.holding[135] = 0xFFFF
+
+    change = await async_write(heat_pump, BUS_HEATING_SUPPLY, 27.8)
+
+    assert change is not None
+    assert (change.old, change.new) == (-1, 278)
+
+
+async def test_a_demand_of_another_tool_is_only_set_back_to_0(
+    heat_pump: MockModbusUnit, writes: list[WriteEvent]
+) -> None:
+    heat_pump.holding[5224] = 11
+
+    with pytest.raises(UnknownSettingError):
+        await async_write(heat_pump, BUS_DEMAND, Demand.HEAT)
+    assert writes == []
+
+    assert await async_write(heat_pump, BUS_DEMAND, Demand.NONE) is not None
+    assert heat_pump.holding[5224] == 0
+
+
+async def test_a_demand_set_back_at_once_is_not_applied(
+    heat_pump: MockModbusUnit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    waits: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(
+        "custom_components.ecoforest_modbus.ecoforest.DEMAND_READ_BACK_WAIT", 2.0
+    )
+    monkeypatch.setattr(
+        "custom_components.ecoforest_modbus.ecoforest.asyncio.sleep", sleep
+    )
+    heat_pump.on_write(lambda event: heat_pump.holding.__setitem__(5224, 0))
+
+    with pytest.raises(NotAppliedError):
+        await async_write(heat_pump, BUS_DEMAND, Demand.HEAT)
+
+    # The first read back waits 2 s, as the heat pump needs a moment.
+    assert waits[0] == 2.0
+
+
+@pytest.mark.parametrize(
+    ("supply", "before", "after", "expected"),
+    [
+        pytest.param(37.3, 88, 88, 37.3, id="same weather"),
+        pytest.param(37.3, 88, 68, 38.3, id="half of 2 degrees colder"),
+        pytest.param(37.3, 88, -200, 42.0, id="never above the highest point"),
+        pytest.param(37.3, 88, 450, 21.0, id="never below the range point"),
+        pytest.param(42.0, -80, 100, 41.0, id="from the flat cold part"),
+        pytest.param(21.0, 250, 150, 22.0, id="from the flat warm part"),
+        pytest.param(37.3, 88, -9999, 37.3, id="outdoor unknown now"),
+        pytest.param(37.3, -9999, 68, 37.3, id="outdoor unknown at the start"),
+    ],
+)
+async def test_the_supply_follows_the_weather_on_the_curve(
+    heat_pump: MockModbusUnit, supply: float, before: int, after: int, expected: float
+) -> None:
+    # The curve of the capture: 42 up to 0 °C outdoors, down to 21 at 21 °C.
+    heat_pump.holding[11] = signed(before / 10)
+    start = CurveStart.of(await async_read(heat_pump), supply)
+    heat_pump.holding[11] = signed(after / 10)
+
+    assert start.supply_at(await async_read(heat_pump)) == pytest.approx(expected)
+
+
+async def test_the_supply_starts_on_a_corrected_curve_and_stays_within_the_limits(
+    heat_pump: MockModbusUnit,
+) -> None:
+    heat_pump.holding[5140] = 3  # The whole curve 2 °C warmer.
+    heat_pump.holding[36] = 540
+    start = CurveStart.of(await async_read(heat_pump), 50.0)
+    assert start.supply_at(await async_read(heat_pump)) == pytest.approx(50.0)
+
+    heat_pump.holding[11] = signed(-20)
+    assert start.supply_at(await async_read(heat_pump)) == 55.0  # Not 56.

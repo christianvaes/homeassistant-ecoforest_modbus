@@ -45,10 +45,12 @@
           "advanced": {
             "data": {
               "port": "Port",
+              "room_sensor": "Sonde d'ambiance pour le thermostat",
               "unit_id": "Adresse Modbus"
             },
             "data_description": {
               "port": "Le port TCP réglé sur la passerelle.",
+              "room_sensor": "Seulement si vous voulez utiliser Home Assistant comme thermostat de la pompe à chaleur. Vous pouvez aussi la choisir plus tard.",
               "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur."
             },
             "name": "Avancé"
@@ -120,6 +122,12 @@
           "probe_ai8": "Défaut sonde Ai8 : température de retour chauffage",
           "probe_ai9": "Défaut sonde Ai9 : pression du circuit de chauffage"
         }
+      },
+      "season": {
+        "state": {
+          "summer": "Été",
+          "winter": "Hiver"
+        }
       }
     },
     "water_heater": {
@@ -134,6 +142,9 @@
   "exceptions": {
     "cannot_connect": {
       "message": "La pompe à chaleur ne répond pas. Vérifiez que la passerelle est allumée et joignable."
+    },
+    "cannot_turn_on": {
+      "message": "Le thermostat ne peut pas être allumé maintenant. La pompe à chaleur est en mode été et son rafraîchissement est désactivé, ou la saison est inconnue."
     },
     "closing": {
       "message": "L'intégration s'arrête ou redémarre, le réglage n'a donc pas été modifié. Réessayez dans un instant."
@@ -170,6 +181,28 @@
     },
     "write_unconfirmed": {
       "message": "La pompe à chaleur n'a pas confirmé la nouvelle valeur. Le réglage a peut-être changé, vérifiez-le avant de réessayer."
+    }
+  },
+  "issues": {
+    "bms_remote_control_off": {
+      "description": "La pompe à chaleur n'accepte pas la demande du thermostat. Activez BMS remote control sur l'écran de la pompe à chaleur : menu installateur, Remote control, BMS remote control. D'ici là, le thermostat ne peut pas demander de chauffage ou de rafraîchissement.",
+      "title": "Activez BMS remote control"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "room_correction": "Correction",
+          "room_sensor": "Sonde d'ambiance"
+        },
+        "data_description": {
+          "room_correction": "Ajoutée à la valeur de la sonde d'ambiance, pour une sonde qui mesure trop haut ou trop bas.",
+          "room_sensor": "Une sonde de température dans la pièce. Elle doit envoyer une mesure au moins une fois par heure."
+        },
+        "description": "Choisissez une sonde d'ambiance pour obtenir un thermostat qui demande du chauffage ou du rafraîchissement à la pompe à chaleur. Laissez vide pour aucun thermostat. Le thermostat a besoin de BMS remote control dans le menu installateur de la pompe à chaleur.",
+        "title": "Thermostat"
+      }
     }
   }
 }

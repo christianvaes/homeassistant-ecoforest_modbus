@@ -45,10 +45,12 @@
           "advanced": {
             "data": {
               "port": "Puerto",
+              "room_sensor": "Sensor de ambiente para el termostato",
               "unit_id": "Dirección Modbus"
             },
             "data_description": {
               "port": "El puerto TCP configurado en la pasarela.",
+              "room_sensor": "Solo si quieres usar Home Assistant como termostato de la bomba de calor. También puedes elegirlo más tarde.",
               "unit_id": "La dirección en el menú BMS de la bomba de calor."
             },
             "name": "Avanzado"
@@ -120,6 +122,12 @@
           "probe_ai8": "Fallo sonda Ai8: temperatura de retorno de calefacción",
           "probe_ai9": "Fallo sonda Ai9: presión del circuito de calefacción"
         }
+      },
+      "season": {
+        "state": {
+          "summer": "Verano",
+          "winter": "Invierno"
+        }
       }
     },
     "water_heater": {
@@ -134,6 +142,9 @@
   "exceptions": {
     "cannot_connect": {
       "message": "La bomba de calor no responde. Comprueba que la pasarela esté encendida y accesible."
+    },
+    "cannot_turn_on": {
+      "message": "El termostato no se puede encender ahora. La bomba de calor está en modo verano y su frío está apagado, o la temporada es desconocida."
     },
     "closing": {
       "message": "La integración se está deteniendo o reiniciando, por lo que el ajuste no se cambió. Inténtelo de nuevo en un momento."
@@ -170,6 +181,28 @@
     },
     "write_unconfirmed": {
       "message": "La bomba de calor no confirmó el nuevo valor. Es posible que el ajuste haya cambiado, compruébelo antes de volver a intentarlo."
+    }
+  },
+  "issues": {
+    "bms_remote_control_off": {
+      "description": "La bomba de calor no acepta la demanda del termostato. Activa BMS remote control en la pantalla de la bomba de calor: menú de instalador, Remote control, BMS remote control. Hasta entonces, el termostato no puede pedir calor ni frío.",
+      "title": "Activa BMS remote control"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "room_correction": "Corrección",
+          "room_sensor": "Sensor de ambiente"
+        },
+        "data_description": {
+          "room_correction": "Se suma al valor del sensor de ambiente, para un sensor que mide demasiado alto o bajo.",
+          "room_sensor": "Un sensor de temperatura en la habitación. Debe dar una medida al menos una vez por hora."
+        },
+        "description": "Elige un sensor de ambiente para tener un termostato que pide calor o frío a la bomba de calor. Déjalo vacío si no quieres termostato. El termostato necesita BMS remote control en el menú de instalador de la bomba de calor.",
+        "title": "Termostato"
+      }
     }
   }
 }

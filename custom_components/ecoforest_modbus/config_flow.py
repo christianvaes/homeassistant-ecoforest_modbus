@@ -9,19 +9,34 @@ from modbus_connection import ModbusError
 import probatio
 
 from homeassistant.components.modbus import async_get_temporary_unit
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.const import CONF_HOST, CONF_PORT
-from homeassistant.core import HomeAssistant
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.const import CONF_HOST, CONF_PORT, UnitOfTemperature
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
     TextSelector,
 )
 
-from .const import CONF_UNIT_ID, DEFAULT_PORT, DEFAULT_UNIT_ID, DOMAIN
+from .const import (
+    CONF_ROOM_CORRECTION,
+    CONF_ROOM_SENSOR,
+    CONF_UNIT_ID,
+    DEFAULT_PORT,
+    DEFAULT_UNIT_ID,
+    DOMAIN,
+)
 from .ecoforest import (
     REQUEST_TIMEOUT,
     NotEcoforestError,
@@ -44,21 +59,49 @@ def _whole_number(low: int, high: int) -> probatio.All[Any]:
     )
 
 
-DATA_SCHEMA = probatio.Schema(
-    {
-        probatio.Required(CONF_HOST): TextSelector(),
-        probatio.Required(SECTION_ADVANCED): section(
-            probatio.Schema(
-                {
-                    probatio.Required(CONF_PORT, default=DEFAULT_PORT): _whole_number(
-                        1, 65535
-                    ),
-                    probatio.Required(
-                        CONF_UNIT_ID, default=DEFAULT_UNIT_ID
-                    ): _whole_number(1, 247),
-                }
+ROOM_SENSOR = EntitySelector(
+    EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
+)
+
+
+def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
+    """Ask for the gateway, with ``more`` fields in the advanced section."""
+    return probatio.Schema(
+        {
+            probatio.Required(CONF_HOST): TextSelector(),
+            probatio.Required(SECTION_ADVANCED): section(
+                probatio.Schema(
+                    {
+                        probatio.Required(
+                            CONF_PORT, default=DEFAULT_PORT
+                        ): _whole_number(1, 65535),
+                        probatio.Required(
+                            CONF_UNIT_ID, default=DEFAULT_UNIT_ID
+                        ): _whole_number(1, 247),
+                        **more,
+                    }
+                ),
+                {"collapsed": True},
             ),
-            {"collapsed": True},
+        }
+    )
+
+
+USER_SCHEMA = _data_schema({probatio.Optional(CONF_ROOM_SENSOR): ROOM_SENSOR})
+# A changed address leaves the thermostat alone, that is in the options.
+RECONFIGURE_SCHEMA = _data_schema({})
+OPTIONS_SCHEMA = probatio.Schema(
+    {
+        # No default, so the sensor can be taken away again.
+        probatio.Optional(CONF_ROOM_SENSOR): ROOM_SENSOR,
+        probatio.Optional(CONF_ROOM_CORRECTION): NumberSelector(
+            NumberSelectorConfig(
+                min=-5,
+                max=5,
+                step=0.1,
+                mode=NumberSelectorMode.BOX,
+                unit_of_measurement=UnitOfTemperature.CELSIUS,
+            )
         ),
     }
 )
@@ -111,6 +154,13 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    @staticmethod
+    @callback
+    @override
+    def async_get_options_flow(config_entry: ConfigEntry) -> EcoforestOptionsFlow:
+        """Choose a room sensor for the thermostat."""
+        return EcoforestOptionsFlow()
+
     @override
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -121,11 +171,13 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
             data = _entry_data(user_input)
             self._async_abort_entries_match(data)
             if (error := await _async_check(self.hass, data)) is None:
-                return self.async_create_entry(title=TITLE, data=data)
+                sensor = user_input[SECTION_ADVANCED].get(CONF_ROOM_SENSOR)
+                options = {CONF_ROOM_SENSOR: sensor} if sensor else {}
+                return self.async_create_entry(title=TITLE, data=data, options=options)
             errors["base"] = error
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),
+            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
         )
 
@@ -144,7 +196,27 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                DATA_SCHEMA, user_input or _form_values(dict(entry.data))
+                RECONFIGURE_SCHEMA, user_input or _form_values(dict(entry.data))
             ),
             errors=errors,
+        )
+
+
+class EcoforestOptionsFlow(OptionsFlowWithReload):
+    """Choose the room sensor of the thermostat, or take it away.
+
+    The thermostat only exists with a room sensor. Saving reloads the entry.
+    """
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for the room sensor and its correction."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                OPTIONS_SCHEMA, self.config_entry.options
+            ),
         )

@@ -12,13 +12,17 @@ for the ecoGEO 1-6, 1-9, 3-12 and 5-22 kW units and from measurements on an
 ecoGEO B4 3-12 (firmware 0.4.52). Analog values are tenths, so 251 is 25.1.
 
 Reading uses function codes 1 (coils) and 3 (holding registers). Writing uses
-5 (one coil) and 6 (one register), and only for the few settings in
-``WRITABLE``. Ecoforest documents bus registers for control, which need "BMS
-remote control" on. The settings written here are not in that guide. They are
-the settings the thermostat, eModul and the app of Ecoforest change
-themselves, and work with BMS remote control off, so the thermostat stays in
-charge. All except the fixed heating supply were tested on an ecoGEO B4 3-12,
-firmware 0.4.52.
+5 (one coil) and 6 (one register), and only for the addresses in
+``WRITABLE``. The settings are the ones the thermostat, eModul and the app of
+Ecoforest change themselves. They work with BMS remote control off. All
+except the fixed heating supply were tested on an ecoGEO B4 3-12, firmware
+0.4.52.
+
+The thermostat of this integration also writes three bus registers from the
+Ecoforest guide: the demand of group DG1 and its heating and cooling supply
+temperature. The heat pump only takes those with BMS remote control on. With
+it off, it sets them back within about a second. The heat pump has no time
+limit on a bus demand: it stays until it is set back to 0.
 
 A setting is checked and encoded here, read first, and only written when it
 differs. Home Assistant code never handles raw register values.
@@ -54,9 +58,9 @@ ABSENT_BELOW = -99.0
 
 HOLDING_BLOCKS = (
     (1, 97),
-    (202, 202),
+    (135, 202),
     (5002, 5083),
-    (5140, 5187),
+    (5140, 5227),
     (5277, 5287),
 )
 """Holding registers read every poll, as first and last address of a block."""
@@ -114,6 +118,21 @@ OPERATING_MODE_VALUES: Mapping[OperatingMode, int] = MappingProxyType(
 )
 """Register 5024. Not in the Ecoforest guide: found and tested on an ecoGEO B4."""
 _OPERATING_MODES = {value: mode for mode, value in OPERATING_MODE_VALUES.items()}
+
+
+class Season(StrEnum):
+    """The program the heat pump runs: heating in winter, cooling in summer."""
+
+    WINTER = "winter"
+    SUMMER = "summer"
+
+
+class Demand(IntEnum):
+    """A bus demand for group DG1 (register 5224)."""
+
+    NONE = 0
+    HEAT = 1
+    COOL = 2
 
 
 class HeatPumpMode(IntEnum):
@@ -206,6 +225,9 @@ CURVE_EXTERNAL_POINT = Register("holding", 35)
 CURVE_HIGHEST_POINT = Register("holding", 36)
 HEATING_FIXED_SUPPLY = Register("holding", 73)
 COOLING_FIXED_SUPPLY = Register("holding", 54)
+BUS_DEMAND = Register("holding", 5224)
+BUS_HEATING_SUPPLY = Register("holding", 135)
+BUS_COOLING_SUPPLY = Register("holding", 139)
 
 TEMPERATURE_LIMITS: Mapping[Register, tuple[float, float]] = MappingProxyType(
     {
@@ -225,6 +247,23 @@ point of the curve.
 TEMPERATURE_STEP = 0.5
 """Temperature settings are written in steps of half a degree, as eModul does."""
 
+BUS_SUPPLY_LIMITS: Mapping[Register, tuple[float, float]] = MappingProxyType(
+    {BUS_HEATING_SUPPLY: (15.0, 55.0), BUS_COOLING_SUPPLY: (6.0, 30.0)}
+)
+"""The supply temperatures of a bus demand this integration writes.
+
+The same ranges as the fixed heating and cooling supply.
+"""
+
+OUTDOOR_SHARE = 0.5
+"""The share of the outdoor temperature of now in what the heating curve uses."""
+
+ZONE_IDLE_TARGET = 20.0
+"""The supply target of the zone (register 5065) while it has no demand.
+
+It also reads this while another controller blocks heating.
+"""
+
 CURVE_POINTS = (CURVE_RANGE_POINT, CURVE_EXTERNAL_POINT, CURVE_HIGHEST_POINT)
 """The points of the heating curve, in address order, so one request reads all."""
 
@@ -236,16 +275,27 @@ WRITABLE = frozenset(
         OPERATING_MODE,
         CURVE_CORRECTION,
         *TEMPERATURE_LIMITS,
+        BUS_DEMAND,
+        *BUS_SUPPLY_LIMITS,
     }
 )
 """The only addresses this integration ever writes. Anything else is refused."""
 
-type SettingValue = float | bool | HeatPumpMode | OperatingMode | CurveCorrection
+type SettingValue = (
+    float | bool | HeatPumpMode | OperatingMode | CurveCorrection | Demand
+)
 """A setting as Home Assistant knows it: degrees, on or off, or a choice."""
 
 READ_BACK_ATTEMPTS = 2
 READ_BACK_RETRY = 1.0
 """Seconds before reading back a second time. In tests the controller held a new value at once."""
+DEMAND_READ_BACK_WAIT = 2.0
+"""Seconds before a bus demand is read back.
+
+With BMS remote control off the heat pump sets the demand back to 0, but the
+first read back can still show the new value. It was back to 0 within a
+second in tests.
+"""
 
 
 class Layout(NamedTuple):
@@ -386,6 +436,15 @@ class Reading:
     curve_range_point: float | None
     heating_fixed_supply: float | None
     cooling_fixed_supply: float | None
+    season: Season | None
+    zone_target: float | None
+    """The supply target of the zone right now (register 5065)."""
+    bus_demand: int
+    """The bus demand of group DG1 as the heat pump holds it, raw."""
+    bus_heating_supply: int
+    """The heating supply of a bus demand, raw tenths."""
+    bus_cooling_supply: int
+    """The cooling supply of a bus demand, raw tenths."""
     firmware: str
 
 
@@ -457,6 +516,13 @@ def _setting(target: Register, value: int) -> float | None:
     degrees = _signed(value) / 10
     low, high = TEMPERATURE_LIMITS[target]
     return degrees if low <= degrees <= high else None
+
+
+def _season(summer: bool, winter: bool) -> Season | None:
+    """Map the season coils. Both on or both off is unknown."""
+    if summer == winter:
+        return None
+    return Season.SUMMER if summer else Season.WINTER
 
 
 def _hot_water_setpoint(value: int) -> float | None:
@@ -535,7 +601,8 @@ async def async_read(unit: ModbusUnit) -> Reading:
         source_in_temperature=_temperature(holding[2]),
         supply_temperature=_temperature(holding[3]),
         # The supply temperature the heating curve asks for right now. It
-        # stays the heating target while the heat pump cools.
+        # stays the heating target while the heat pump cools. During a bus
+        # demand for heat it shows the supply of that demand (register 135).
         target_supply_temperature=_temperature(holding[97]),
         return_temperature=_temperature(holding[4]),
         hot_water_temperature=_temperature(holding[8]),
@@ -568,6 +635,11 @@ async def async_read(unit: ModbusUnit) -> Reading:
         curve_range_point=_setting(CURVE_RANGE_POINT, holding[34]),
         heating_fixed_supply=_setting(HEATING_FIXED_SUPPLY, holding[73]),
         cooling_fixed_supply=_setting(COOLING_FIXED_SUPPLY, holding[54]),
+        season=_season(summer=summer, winter=coils[128]),
+        zone_target=_temperature(holding[5065]),
+        bus_demand=holding[5224],
+        bus_heating_supply=holding[135],
+        bus_cooling_supply=holding[139],
         activity=_activity(
             defrosting=holding[5277] == DEFROST_MODE,
             hot_water=coils[58],
@@ -592,6 +664,18 @@ def _snap(degrees: float) -> float:
     return math.copysign(math.floor(abs(steps) + 0.5), steps) * TEMPERATURE_STEP
 
 
+_CHOICES: Mapping[Register, type] = MappingProxyType(
+    {
+        HOT_WATER_ENABLED: bool,
+        HEAT_PUMP_MODE: HeatPumpMode,
+        OPERATING_MODE: OperatingMode,
+        CURVE_CORRECTION: CurveCorrection,
+        BUS_DEMAND: Demand,
+    }
+)
+"""The settings that take a choice, and the kind of value they take."""
+
+
 def encode(target: Register, value: SettingValue) -> int:
     """Return the raw value of ``target`` for ``value``.
 
@@ -602,39 +686,50 @@ def encode(target: Register, value: SettingValue) -> int:
     """
     if target not in WRITABLE:
         raise ValueError(f"{target} is not writable")
-    if target == HOT_WATER_ENABLED:
-        if not isinstance(value, bool):
-            raise TypeError(f"{target} takes on or off")
+    if (kind := _CHOICES.get(target)) is not None:
+        if not isinstance(value, kind):
+            raise TypeError(f"{target} takes a {kind.__name__}, not {value!r}")
+        if isinstance(value, OperatingMode):
+            return OPERATING_MODE_VALUES[value]
         return int(value)
-    if target == HEAT_PUMP_MODE and isinstance(value, HeatPumpMode):
-        return value.value
-    if target == OPERATING_MODE and isinstance(value, OperatingMode):
-        return OPERATING_MODE_VALUES[value]
-    if target == CURVE_CORRECTION and isinstance(value, CurveCorrection):
-        return value.value
     if isinstance(value, (bool, IntEnum, StrEnum)):
         raise TypeError(f"{target} takes another kind of value than {value!r}")
-    if target == HOT_WATER_SETPOINT:
-        low, high = HOT_WATER_MIN, HOT_WATER_MAX
-    elif target in TEMPERATURE_LIMITS:
-        low, high = TEMPERATURE_LIMITS[target]
-    else:
-        raise TypeError(f"{target} takes a choice, not {value!r}")
+    return _encode_temperature(target, value)
+
+
+def _encode_temperature(target: Register, value: float) -> int:
+    """Return tenths of a degree, rounded to the step and checked."""
+    low, high = {
+        HOT_WATER_SETPOINT: (HOT_WATER_MIN, HOT_WATER_MAX),
+        **TEMPERATURE_LIMITS,
+        **BUS_SUPPLY_LIMITS,
+    }[target]
     if not math.isfinite(value):
         raise OutOfRangeError(target, low, high)
-    # Hot water is set in whole degrees, as the app of Ecoforest does.
-    degrees = round_half_up(value) if target == HOT_WATER_SETPOINT else _snap(value)
+    if target in BUS_SUPPLY_LIMITS:
+        # Tenths, as the heating curve gives them.
+        degrees = round(value, 1)
+    elif target == HOT_WATER_SETPOINT:
+        # Whole degrees, as the app of Ecoforest does.
+        degrees = round_half_up(value)
+    else:
+        degrees = _snap(value)
     if not low <= degrees <= high:
         raise OutOfRangeError(target, low, high)
     return round(degrees * 10)
 
 
-def _is_known(target: Register, raw: int) -> bool:
+def _is_known(  # noqa: PLR0911 - one return per kind of setting
+    target: Register, raw: int
+) -> bool:
     """Tell whether the heat pump holds a value this integration understands.
 
     Any other value may mean that the address is used for something else on
     this model or firmware, so the setting is not written.
     """
+    if target in BUS_SUPPLY_LIMITS:
+        # Written by other controllers too, never a setting of the heat pump.
+        return True
     if target in TEMPERATURE_LIMITS:
         return _setting(target, raw & 0xFFFF) is not None
     if target == CURVE_CORRECTION:
@@ -645,6 +740,8 @@ def _is_known(target: Register, raw: int) -> bool:
         return _heat_pump_mode(raw) is not None
     if target == HOT_WATER_SETPOINT:
         return _hot_water_setpoint(raw & 0xFFFF) is not None
+    if target == BUS_DEMAND:
+        return raw in set(Demand)
     return raw in {0, 1}
 
 
@@ -668,6 +765,69 @@ def broken_curve_rule(
     if highest < range_point:
         return CurveRule.HIGHEST_ABOVE_RANGE
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class CurveStart:
+    """Where a bus demand for heat started on the heating curve.
+
+    During such a demand the heat pump does not show the target of its own
+    curve. It uses about half the outdoor temperature of now and half a slow
+    average of the past days. The target at the start gives that slow half,
+    and it is kept for as long as the demand runs, so a demand of many days
+    can lag behind a change of the weather. In three weeks of data of
+    one ecoGEO B4 3-12, at 1 to 12 °C outdoors, the result was usually within
+    0.2 degrees of the heat pump after 12 hours.
+    """
+
+    supply: float
+    """The target of the heat pump at the start."""
+    slow: float | None
+    """The slow half of the outdoor temperature, ``None`` when unknown."""
+
+    @classmethod
+    def of(cls, reading: Reading, supply: float) -> CurveStart:
+        """Find ``supply`` on the curve of ``reading``."""
+        outdoor, curve = reading.outdoor_temperature, _curve(reading)
+        if outdoor is None or curve is None:
+            return cls(supply, None)
+        highest, external, range_point, correction = curve
+        base = supply - correction
+        if base >= highest:  # Flat: any temperature up to the external point.
+            used = min(outdoor, external)
+        elif base <= range_point:
+            used = max(outdoor, range_point)
+        else:
+            share = (base - range_point) / (highest - range_point)
+            used = range_point - share * (range_point - external)
+        return cls(supply, used - OUTDOOR_SHARE * outdoor)
+
+    def supply_at(self, reading: Reading) -> float:
+        """Return the supply for the weather and the curve of ``reading``.
+
+        The supply of the start while one of them is unknown.
+        """
+        outdoor, curve = reading.outdoor_temperature, _curve(reading)
+        if self.slow is None or outdoor is None or curve is None:
+            return self.supply
+        highest, external, range_point, correction = curve
+        used = self.slow + OUTDOOR_SHARE * outdoor
+        share = (range_point - used) / (range_point - external)
+        share = min(max(share, 0.0), 1.0)
+        supply = range_point + share * (highest - range_point) + correction
+        low, high = BUS_SUPPLY_LIMITS[BUS_HEATING_SUPPLY]
+        return min(max(supply, low), high)
+
+
+def _curve(reading: Reading) -> tuple[float, float, float, int] | None:
+    """Return the points and correction of the curve, ``None`` if unusable."""
+    highest, external = reading.curve_highest_point, reading.curve_external_point
+    range_point, correction = reading.curve_range_point, reading.curve_correction
+    if highest is None or external is None or range_point is None:
+        return None
+    if correction is None or broken_curve_rule(highest, external, range_point):
+        return None
+    return highest, external, range_point, correction.degrees
 
 
 async def async_check_curve(unit: ModbusUnit, target: Register, degrees: float) -> None:
@@ -713,7 +873,9 @@ async def async_write(
     """
     raw = encode(target, value)
     current = await _async_read_one(unit, target)
-    if not _is_known(target, current):
+    # No demand may replace any value, also one another tool wrote.
+    ends_demand = target == BUS_DEMAND and raw == Demand.NONE
+    if not ends_demand and not _is_known(target, current):
         raise UnknownSettingError(target, current)
     if current == raw:
         return None
@@ -734,6 +896,8 @@ async def async_write(
     except ModbusError as err:
         # The request may have reached the heat pump before the answer was lost.
         raise UnconfirmedWriteError(change) from err
+    if target == BUS_DEMAND:
+        await asyncio.sleep(DEMAND_READ_BACK_WAIT)
     try:
         for attempt in range(READ_BACK_ATTEMPTS):
             if attempt:

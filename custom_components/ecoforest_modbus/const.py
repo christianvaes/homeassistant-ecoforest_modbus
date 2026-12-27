@@ -7,6 +7,13 @@ from datetime import timedelta
 DOMAIN = "ecoforest_modbus"
 
 CONF_UNIT_ID = "unit_id"
+CONF_ROOM_SENSOR = "room_sensor"
+CONF_ROOM_CORRECTION = "room_correction"
+
+DATA_DEMAND_WRITTEN = "demand_written"
+"""True once the thermostat wrote a demand, until it goes away and ends it."""
+
+THERMOSTAT_KEY = "thermostat"
 
 DEFAULT_PORT = 502
 DEFAULT_UNIT_ID = 17

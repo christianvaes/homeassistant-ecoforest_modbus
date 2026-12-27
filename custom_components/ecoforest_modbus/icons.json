@@ -92,6 +92,13 @@
       },
       "seasonal_performance_factor": {
         "default": "mdi:chart-line"
+      },
+      "season": {
+        "default": "mdi:sun-snowflake-variant",
+        "state": {
+          "summer": "mdi:white-balance-sunny",
+          "winter": "mdi:snowflake"
+        }
       }
     },
     "water_heater": {
@@ -105,6 +112,11 @@
             }
           }
         }
+      }
+    },
+    "climate": {
+      "thermostat": {
+        "default": "mdi:home-thermometer"
       }
     }
   }

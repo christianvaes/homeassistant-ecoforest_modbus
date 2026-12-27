@@ -98,6 +98,9 @@ def no_read_back_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "custom_components.ecoforest_modbus.ecoforest.READ_BACK_RETRY", 0
     )
+    monkeypatch.setattr(
+        "custom_components.ecoforest_modbus.ecoforest.DEMAND_READ_BACK_WAIT", 0
+    )
 
 
 async def setup_entry(hass: HomeAssistant, entry: MockConfigEntry) -> None:

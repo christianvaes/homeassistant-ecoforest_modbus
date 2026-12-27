@@ -38,6 +38,8 @@ async def async_get_config_entry_diagnostics(
         "coordinator": {
             "last_update_success": coordinator.last_update_success,
             "update_interval": str(coordinator.update_interval),
+            "curve_target_known": coordinator.curve_target_known,
+            "curve_target": coordinator.curve_target,
         },
         # The last settings this integration changed, for an installer.
         "writes": [

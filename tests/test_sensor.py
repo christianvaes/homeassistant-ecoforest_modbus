@@ -39,6 +39,7 @@ EXPECTED = {
     "heat_delivered_last_12_months": "10400",
     "cooling_delivered_last_12_months": "4300",
     "electricity_used_last_12_months": "2800",
+    "season": "winter",
 }
 DIAGNOSTIC = {
     "brine_pressure",
@@ -47,6 +48,7 @@ DIAGNOSTIC = {
     "heat_delivered_last_12_months",
     "cooling_delivered_last_12_months",
     "electricity_used_last_12_months",
+    "season",
 }
 
 

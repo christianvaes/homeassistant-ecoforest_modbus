@@ -42,11 +42,11 @@ rules:
   # Silver
   action-exceptions:
     status: done
-    comment: A value out of range, a heating curve the wrong way round, an unknown value in the heat pump, a refusal, a heat pump that does not answer, a write that is not confirmed, a value that does not read back and a write while the integration restarts each raise a translated error.
+    comment: A value out of range, a heating curve the wrong way round, an unknown value in the heat pump, a refusal, a heat pump that does not answer, a write that is not confirmed, a value that does not read back and a write while the integration restarts each raise a translated error. The thermostat writes on its own, so it logs a warning and shows a repair issue instead.
   config-entry-unloading: done
   docs-configuration-parameters:
-    status: exempt
-    comment: No options flow.
+    status: done
+    comment: The options choose the room sensor of the thermostat and its correction.
   docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done
@@ -94,8 +94,8 @@ rules:
   icon-translations: done
   reconfiguration-flow: done
   repair-issues:
-    status: exempt
-    comment: Nothing the user must act on that unavailable entities and the log do not already show.
+    status: done
+    comment: The thermostat raises one when the heat pump does not take its demand, because BMS remote control is off.
   stale-devices:
     status: exempt
     comment: One fixed device per config entry.

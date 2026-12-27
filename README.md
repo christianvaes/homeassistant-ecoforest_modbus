@@ -16,6 +16,8 @@ locally over Modbus.
 
 - **Control**: set the hot water temperature, switch the heat pump on or off,
   and choose heating, cooling or auto mode.
+- **Thermostat**: set a room temperature and Home Assistant turns on the
+  heating or cooling until it is reached.
 - **Temperatures**: follow the outdoor, supply, return, hot water and brine
   temperatures, and the heating pressure.
 - **Status**: see whether it is heating, making hot water, cooling or
@@ -55,7 +57,8 @@ shows how to fit the RS485 card and set up the gateway and the heat pump.
 
 Install *Ecoforest Modbus* from the Marketplace. The setup asks for the IP
 address of the gateway. Leave the advanced settings as they are, unless you
-changed the port on the gateway or the Modbus address on the heat pump.
+changed the port on the gateway or the Modbus address on the heat pump. You can
+also choose a room sensor there for the [thermostat](#thermostat).
 
 Closed the setup? Start it again:
 
@@ -83,11 +86,13 @@ The values update every 5 seconds.
 | Alarm cause | What the alarm is about. Shows *Other* for an alarm the integration does not know. The display of the heat pump then tells you which one |
 
 Under *Diagnostic*: brine pressure, compressor running hours and starts, heat,
-cooling and electricity of the last 12 months, and the image *Heating curve*.
+cooling and electricity of the last 12 months, the season (winter or summer)
+and the image *Heating curve*.
 
 ## How the heat pump works
 
-Your thermostat decides when to heat or cool. Switching the heat pump on or
+Your thermostat decides when to heat or cool, and so can the
+[thermostat of this integration](#thermostat). Switching the heat pump on or
 choosing a mode does not start it. When heating, the heat pump sets the water
 temperature with its heating curve. Hot water heats by itself when the tank
 drops a few degrees below the temperature you set.
@@ -137,6 +142,48 @@ supply target.
 Download the diagnostics before you change anything (see
 [Troubleshooting](#troubleshooting)). They hold all current settings.
 
+## Thermostat
+
+Use Home Assistant as the thermostat for your heat pump. Set a room temperature
+and Home Assistant turns on the heating or cooling until the desired temperature
+is reached.
+
+Use it next to your current thermostat or as a replacement. If you use both, the
+heat pump heats when one of them asks for heat.
+
+It is disabled by default. To set it up:
+
+1. On the display of the heat pump, go to the installer menu, *Remote
+   control*, and turn on *BMS remote control*.
+2. In Home Assistant, go to *Settings → Devices & services → Ecoforest
+   Modbus → Configure* and choose a room sensor that reports at least once an
+   hour. Does it read too high or too low? Fill in a correction.
+3. Open the thermostat on the device page, turn it on and choose a temperature.
+   The heat pump can take a few minutes to start.
+
+To stop using it, turn the thermostat off.
+
+Good to know:
+
+- While it is on, it heats in winter and cools in summer, if your heat pump can
+  cool. With *Operating mode* on auto, the heat pump switches between the two by
+  itself. There is one temperature for both.
+- Don't want heating or cooling? Turn the thermostat off or change the
+  temperature.
+- Heating starts at 0.2 °C below the temperature you set, cooling at 0.2 °C
+  above it.
+- Heating uses your heating curve or *Heating fixed supply temperature*. The
+  water temperature from the curve follows the weather, also while heating.
+  Cooling uses *Cooling supply temperature*.
+- The thermostat shows idle when the heat pump is busy with hot water or is
+  blocked, for example by a price schedule.
+- It stops when the room sensor is unavailable or sends nothing for 2 hours.
+- If Home Assistant stops while the thermostat is heating or cooling, the heat
+  pump keeps going until Home Assistant is back.
+- Replacing a wired thermostat? Check *Heating relay thermostats* in the
+  installer menu. If DG1 is set to NC, change it to NO. With NC and no
+  thermostat connected, the heat pump keeps heating.
+
 ## Energy dashboard
 
 The heat pump has no energy counter that only goes up. Make one with an
@@ -147,8 +194,10 @@ energy meter measures a little more.
 
 ## Known limitations
 
-- The room temperature is measured by the thermostat and cannot be read.
-- Not tested yet: alarms, defrosting, cooling and the fixed heating supply.
+- The room temperature of a th-Touch or other wired thermostat cannot be
+  read. The thermostat of this integration uses a sensor of your choice.
+- Not tested yet: the thermostat, alarms, defrosting, cooling and the fixed
+  heating supply.
 
 ## Troubleshooting
 
@@ -159,6 +208,7 @@ energy meter measures a little more.
 | Values jump or drop out | Connect only one program to the gateway at a time |
 | The gateway has a new IP address | Choose *Reconfigure* under *Settings → Devices & services → Ecoforest Modbus* (⋮) |
 | A setting shows *unknown* | The heat pump holds a value outside the known range. Change it on the heat pump |
+| Repair *Turn on BMS remote control* | The heat pump ignores the thermostat. Turn on BMS remote control as described under [Thermostat](#thermostat) |
 
 To report a problem, choose *Download diagnostics* in the menu of the
 integration and add the file to an
@@ -168,7 +218,8 @@ It contains no IP address.
 ## Removing the integration
 
 Delete it under *Settings → Devices & services*. The heat pump keeps its
-current settings.
+current settings. Did you use the thermostat? Turn it off first, and turn *BMS
+remote control* off again on the heat pump.
 
 ## Support the project
 

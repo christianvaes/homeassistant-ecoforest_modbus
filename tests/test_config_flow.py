@@ -17,9 +17,14 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ecoforest_modbus.const import CONF_UNIT_ID, DOMAIN
+from custom_components.ecoforest_modbus.const import (
+    CONF_ROOM_CORRECTION,
+    CONF_ROOM_SENSOR,
+    CONF_UNIT_ID,
+    DOMAIN,
+)
 
-from .conftest import ENTRY_DATA, HOST, USER_INPUT
+from .conftest import ENTRY_DATA, HOST, USER_INPUT, setup_entry
 
 TEMPORARY_UNIT = (
     "custom_components.ecoforest_modbus.config_flow.async_get_temporary_unit"
@@ -54,7 +59,24 @@ async def test_user_adds_a_heat_pump(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Ecoforest ecoGEO"
     assert result["data"] == ENTRY_DATA
+    assert result["options"] == {}
     assert result["result"].unique_id is None
+
+
+async def test_a_room_sensor_at_setup_gives_a_thermostat_that_is_off(
+    hass: HomeAssistant, heat_pump: MockModbusUnit
+) -> None:
+    flow_id = await _start(hass)
+    advanced = {**USER_INPUT["advanced"], CONF_ROOM_SENSOR: "sensor.room"}
+
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {**USER_INPUT, "advanced": advanced}
+    )
+    await hass.async_block_till_done()
+
+    assert result["data"] == ENTRY_DATA
+    assert result["options"] == {CONF_ROOM_SENSOR: "sensor.room"}
+    assert hass.states.get("climate.ecoforest_ecogeo_thermostat").state == "off"
 
 
 async def test_spaces_around_the_address_are_dropped(
@@ -229,3 +251,47 @@ async def test_reconfigure_refuses_the_address_of_another_entry(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert loaded_entry.data == ENTRY_DATA
+
+
+async def test_options_choose_a_room_sensor_and_reload(
+    hass: HomeAssistant, heat_pump: MockModbusUnit, mock_config_entry: MockConfigEntry
+) -> None:
+    hass.states.async_set("sensor.room", "20.0", {"unit_of_measurement": "°C"})
+    await setup_entry(hass, mock_config_entry)
+    assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is None
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "init"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_ROOM_SENSOR: "sensor.room", CONF_ROOM_CORRECTION: -1.4},
+    )
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_config_entry.options == {
+        CONF_ROOM_SENSOR: "sensor.room",
+        CONF_ROOM_CORRECTION: -1.4,
+    }
+    assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is not None
+
+
+async def test_options_without_a_sensor_leave_it_out(
+    hass: HomeAssistant, heat_pump: MockModbusUnit
+) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Ecoforest ecoGEO",
+        data=ENTRY_DATA,
+        options={CONF_ROOM_SENSOR: "sensor.room"},
+    )
+    await setup_entry(hass, entry)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options == {}
+    assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is None

@@ -26,7 +26,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from .coordinator import EcoforestConfigEntry
-from .ecoforest import ALARM_CAUSES, Activity, Reading
+from .ecoforest import ALARM_CAUSES, Activity, Reading, Season
 from .entity import EcoforestEntity
 
 # The coordinator does the reading, so entities never update in parallel.
@@ -158,6 +158,14 @@ SENSORS: tuple[EcoforestSensorDescription, ...] = (
         options=list(ALARM_CAUSES),
         value_fn=lambda r: r.alarm_cause,
         attributes_fn=lambda r: {"active": list(r.active_alarms)},
+    ),
+    EcoforestSensorDescription(
+        key="season",
+        translation_key="season",
+        device_class=SensorDeviceClass.ENUM,
+        options=[season.value for season in Season],
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda r: None if r.season is None else r.season.value,
     ),
     EcoforestSensorDescription(
         key="compressor_hours",

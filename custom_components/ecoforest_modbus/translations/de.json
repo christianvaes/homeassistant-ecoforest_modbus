@@ -45,10 +45,12 @@
           "advanced": {
             "data": {
               "port": "Port",
+              "room_sensor": "Raumsensor für den Thermostat",
               "unit_id": "Modbus-Adresse"
             },
             "data_description": {
               "port": "Der am Gateway eingestellte TCP-Port.",
+              "room_sensor": "Nur wenn du Home Assistant als Thermostat für die Wärmepumpe nutzen möchtest. Du kannst ihn auch später wählen.",
               "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe."
             },
             "name": "Erweitert"
@@ -120,6 +122,12 @@
           "probe_ai8": "Fühlerfehler Ai8: Rücklauftemperatur Heizung",
           "probe_ai9": "Fühlerfehler Ai9: Druck Heizkreis"
         }
+      },
+      "season": {
+        "state": {
+          "summer": "Sommer",
+          "winter": "Winter"
+        }
       }
     },
     "water_heater": {
@@ -134,6 +142,9 @@
   "exceptions": {
     "cannot_connect": {
       "message": "Die Wärmepumpe antwortet nicht. Prüfe, ob das Gateway eingeschaltet und erreichbar ist."
+    },
+    "cannot_turn_on": {
+      "message": "Der Thermostat kann jetzt nicht eingeschaltet werden. Die Wärmepumpe ist im Sommerbetrieb und das Kühlen ist dort ausgeschaltet, oder die Jahreszeit ist unbekannt."
     },
     "closing": {
       "message": "Die Integration wird beendet oder neu gestartet, die Einstellung wurde nicht geändert. Versuchen Sie es gleich erneut."
@@ -170,6 +181,28 @@
     },
     "write_unconfirmed": {
       "message": "Die Wärmepumpe hat den neuen Wert nicht bestätigt. Die Einstellung wurde möglicherweise geändert, prüfen Sie sie, bevor Sie es erneut versuchen."
+    }
+  },
+  "issues": {
+    "bms_remote_control_off": {
+      "description": "Die Wärmepumpe nimmt die Anforderung des Thermostats nicht an. Schalte BMS remote control am Display der Wärmepumpe ein: Installateurmenü, Remote control, BMS remote control. Bis dahin kann der Thermostat keine Wärme oder Kühlung anfordern.",
+      "title": "BMS remote control einschalten"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "room_correction": "Korrektur",
+          "room_sensor": "Raumsensor"
+        },
+        "data_description": {
+          "room_correction": "Wird zum Wert des Raumsensors addiert, für einen Sensor, der zu hoch oder zu niedrig misst.",
+          "room_sensor": "Ein Temperatursensor im Raum. Er muss mindestens einmal pro Stunde einen Messwert senden."
+        },
+        "description": "Wähle einen Raumsensor für einen Thermostat, der die Wärmepumpe um Wärme oder Kühlung bittet. Leer lassen für keinen Thermostat. Der Thermostat braucht BMS remote control im Installateurmenü der Wärmepumpe.",
+        "title": "Thermostat"
+      }
     }
   }
 }

@@ -45,10 +45,12 @@
           "advanced": {
             "data": {
               "port": "Port",
+              "room_sensor": "Room sensor for the thermostat",
               "unit_id": "Modbus address"
             },
             "data_description": {
               "port": "The TCP port set on the gateway.",
+              "room_sensor": "Only when you want to use Home Assistant as the thermostat for the heat pump. You can also choose it later.",
               "unit_id": "The address in the BMS menu of the heat pump."
             },
             "name": "Advanced"
@@ -62,6 +64,11 @@
     "binary_sensor": {
       "alarm": {
         "name": "Alarm"
+      }
+    },
+    "climate": {
+      "thermostat": {
+        "name": "Thermostat"
       }
     },
     "image": {
@@ -198,6 +205,13 @@
       "return_temperature": {
         "name": "Heating return temperature"
       },
+      "season": {
+        "name": "Season",
+        "state": {
+          "summer": "Summer",
+          "winter": "Winter"
+        }
+      },
       "seasonal_performance_factor": {
         "name": "Yearly efficiency (SPF)"
       },
@@ -230,6 +244,9 @@
   "exceptions": {
     "cannot_connect": {
       "message": "The heat pump does not answer. Check that the gateway is on and reachable."
+    },
+    "cannot_turn_on": {
+      "message": "The thermostat cannot be turned on now. The heat pump is in summer mode and its cooling is turned off, or its season is unknown."
     },
     "closing": {
       "message": "The integration is stopping or restarting, so the setting was not changed. Try again in a moment."
@@ -266,6 +283,28 @@
     },
     "write_unconfirmed": {
       "message": "The heat pump did not confirm the new value. The setting may have changed, so check it before you try again."
+    }
+  },
+  "issues": {
+    "bms_remote_control_off": {
+      "description": "The heat pump does not take the demand of the thermostat. Turn on BMS remote control on the display of the heat pump: installer menu, Remote control, BMS remote control. Until then the thermostat cannot ask for heat or cooling.",
+      "title": "Turn on BMS remote control"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "room_correction": "Correction",
+          "room_sensor": "Room sensor"
+        },
+        "data_description": {
+          "room_correction": "Added to the value of the room sensor, for a sensor that reads too high or too low.",
+          "room_sensor": "A temperature sensor in the room. It must report at least once an hour."
+        },
+        "description": "Choose a room sensor to get a thermostat that asks the heat pump for heat or cooling. Leave it empty for no thermostat. The thermostat needs BMS remote control on in the installer menu of the heat pump.",
+        "title": "Thermostat"
+      }
     }
   }
 }
