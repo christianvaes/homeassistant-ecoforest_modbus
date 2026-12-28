@@ -27,7 +27,7 @@ def _fixed_temperature(layout: Layout) -> bool:
 
 
 def _cooling(layout: Layout) -> bool:
-    return layout.cooling_enabled
+    return layout.can_cool
 
 
 LAYOUT_ENTITIES: Mapping[str, tuple[Platform, Callable[[Layout], bool]]] = (
@@ -40,6 +40,7 @@ LAYOUT_ENTITIES: Mapping[str, tuple[Platform, Callable[[Layout], bool]]] = (
             "curve_range_point": (Platform.NUMBER, _heating_curve),
             "heating_fixed_supply": (Platform.NUMBER, _fixed_temperature),
             "cooling_fixed_supply": (Platform.NUMBER, _cooling),
+            "cooling": (Platform.SWITCH, _cooling),
         }
     )
 )

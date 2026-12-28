@@ -15,8 +15,8 @@ Reading uses function codes 1 (coils) and 3 (holding registers). Writing uses
 5 (one coil) and 6 (one register), and only for the addresses in
 ``WRITABLE``. The settings are the ones the thermostat, eModul and the app of
 Ecoforest change themselves. They work with BMS remote control off. All
-except the fixed heating supply were tested on an ecoGEO B4 3-12, firmware
-0.4.52.
+except the fixed heating supply and cooling on or off were tested on an
+ecoGEO B4 3-12, firmware 0.4.52.
 
 The thermostat of this integration also writes three bus registers from the
 Ecoforest guide: the demand of group DG1 and its heating and cooling supply
@@ -217,6 +217,13 @@ class Register(NamedTuple):
 
 HOT_WATER_SETPOINT = Register("holding", 17)
 HOT_WATER_ENABLED = Register("coil", 106)
+HEATING_ENABLED = Register("coil", 105)
+"""Off blocks heating for every thermostat. Hot water keeps working.
+
+Not in the Ecoforest guide: found and tested on an ecoGEO B4.
+"""
+COOLING_ENABLED = Register("coil", 107)
+"""The same for cooling. Not in the Ecoforest guide and not tested yet."""
 HEAT_PUMP_MODE = Register("holding", 5058)
 OPERATING_MODE = Register("holding", 5024)
 CURVE_CORRECTION = Register("holding", 5140)
@@ -271,6 +278,8 @@ WRITABLE = frozenset(
     {
         HOT_WATER_SETPOINT,
         HOT_WATER_ENABLED,
+        HEATING_ENABLED,
+        COOLING_ENABLED,
         HEAT_PUMP_MODE,
         OPERATING_MODE,
         CURVE_CORRECTION,
@@ -303,7 +312,8 @@ class Layout(NamedTuple):
 
     heating_curve: bool
     """True when it heats with its heating curve, False for a fixed temperature."""
-    cooling_enabled: bool
+    can_cool: bool
+    """True when it is set up to cool. Not the same as cooling on or off."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -407,6 +417,8 @@ class Reading:
     hot_water_temperature: float | None
     hot_water_setpoint: float | None
     hot_water_enabled: bool
+    heating_enabled: bool
+    cooling_enabled: bool
     source_in_temperature: float | None
     source_out_temperature: float | None
     heating_pressure: float | None
@@ -608,6 +620,8 @@ async def async_read(unit: ModbusUnit) -> Reading:
         hot_water_temperature=_temperature(holding[8]),
         hot_water_setpoint=_hot_water_setpoint(holding[17]),
         hot_water_enabled=coils[106],
+        heating_enabled=coils[105],
+        cooling_enabled=coils[107],
         outdoor_temperature=_temperature(holding[11]),
         source_pressure=_pressure(holding[13]),
         heating_pressure=_pressure(holding[14]),
@@ -628,7 +642,7 @@ async def async_read(unit: ModbusUnit) -> Reading:
         alarm=not coils[50],
         alarm_cause=alarm_cause,
         active_alarms=active_alarms,
-        layout=Layout(heating_curve=coils[118], cooling_enabled=coils[163]),
+        layout=Layout(heating_curve=coils[118], can_cool=coils[163]),
         curve_correction=_curve_correction(holding[5140]),
         curve_highest_point=_setting(CURVE_HIGHEST_POINT, holding[36]),
         curve_external_point=_setting(CURVE_EXTERNAL_POINT, holding[35]),
@@ -667,6 +681,8 @@ def _snap(degrees: float) -> float:
 _CHOICES: Mapping[Register, type] = MappingProxyType(
     {
         HOT_WATER_ENABLED: bool,
+        HEATING_ENABLED: bool,
+        COOLING_ENABLED: bool,
         HEAT_PUMP_MODE: HeatPumpMode,
         OPERATING_MODE: OperatingMode,
         CURVE_CORRECTION: CurveCorrection,

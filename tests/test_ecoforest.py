@@ -12,6 +12,7 @@ from custom_components.ecoforest_modbus.ecoforest import (
     BUS_COOLING_SUPPLY,
     BUS_DEMAND,
     BUS_HEATING_SUPPLY,
+    COOLING_ENABLED,
     COOLING_FIXED_SUPPLY,
     CURVE_CORRECTION,
     CURVE_EXTERNAL_POINT,
@@ -19,6 +20,7 @@ from custom_components.ecoforest_modbus.ecoforest import (
     CURVE_RANGE_POINT,
     DEFROST_MODE,
     HEAT_PUMP_MODE,
+    HEATING_ENABLED,
     HOT_WATER_ENABLED,
     HOT_WATER_SETPOINT,
     OPERATING_MODE,
@@ -82,7 +84,7 @@ async def test_reading_matches_the_capture(heat_pump: MockModbusUnit) -> None:
     assert reading.alarm is False
     assert reading.alarm_cause == "none"
     assert reading.active_alarms == ()
-    assert reading.layout == Layout(heating_curve=True, cooling_enabled=True)
+    assert reading.layout == Layout(heating_curve=True, can_cool=True)
     assert reading.curve_correction is CurveCorrection.NONE
     assert reading.curve_highest_point == 42.0
     assert reading.curve_external_point == 0.0
@@ -248,6 +250,8 @@ async def test_heat_pump_mode(
     [
         (HOT_WATER_SETPOINT, 50.0, 450, 500),
         (HOT_WATER_ENABLED, False, 1, 0),
+        (HEATING_ENABLED, False, 1, 0),
+        (COOLING_ENABLED, False, 1, 0),
         (HEAT_PUMP_MODE, HeatPumpMode.OFF, 1, 0),
         (OPERATING_MODE, OperatingMode.AUTO, 0, 2),
         (CURVE_CORRECTION, CurveCorrection.PLUS_2, 2, 3),
@@ -395,7 +399,7 @@ async def test_the_layout_follows_the_coils(heat_pump: MockModbusUnit) -> None:
 
     reading = await async_read(heat_pump)
 
-    assert reading.layout == Layout(heating_curve=False, cooling_enabled=False)
+    assert reading.layout == Layout(heating_curve=False, can_cool=False)
 
 
 @pytest.mark.parametrize(

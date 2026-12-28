@@ -14,8 +14,8 @@ locally over Modbus.
 
 <img src="images/dashboard.png" alt="A dashboard with the heat output, power, temperatures, hot water, efficiency and the controls of the heat pump">
 
-- **Control**: set the hot water temperature, switch the heat pump on or off,
-  and choose heating, cooling or auto mode.
+- **Control**: set the hot water temperature, turn the heat pump, heating or
+  cooling on or off, and choose heating, cooling or auto mode.
 - **Thermostat**: set a room temperature and Home Assistant turns on the
   heating or cooling until it is reached.
 - **Temperatures**: follow the outdoor, supply, return, hot water and brine
@@ -102,10 +102,18 @@ drops a few degrees below the temperature you set.
 | Entity | What you can do |
 |---|---|
 | Hot water | Set the tank temperature and turn hot water on or off |
+| Heating | Turn heating on or off. Turn it off while electricity is expensive, for example. Hot water keeps working |
+| Cooling | Turn cooling on or off. Only when the heat pump can cool |
 | Heat pump | Off, on or emergency. Emergency heats with the electric heater only, which costs several times more |
 | Operating mode | Heat, cool or auto. In auto the heat pump chooses by the outdoor temperature |
 | Heating curve correction | Make the whole curve −4, −2, 0, +2 or +4 °C warmer or cooler |
 | Cooling supply temperature | How cold the water for cooling is. Keep it above the dew point, or water condenses on the floor. You can follow the dew point with an automation. Only when the heat pump cools with a fixed temperature |
+
+Turning *Heating* or *Cooling* on does not start the heat pump. It starts when a
+thermostat asks for it. When *Heating* is off, the heat pump does not heat for any
+thermostat, also not for a wired one. If Home Assistant stops while it is off,
+your house can get cold until you turn it on again. Does a price schedule already
+block heating? Then use that or your own automation, not both.
 
 The heating and cooling settings are for the first heating group (DG1). The
 extra groups SG2 to SG4 are currently not supported.
@@ -177,7 +185,8 @@ Good to know:
   water temperature from the curve follows the weather, also while heating.
   Cooling uses *Cooling supply temperature*.
 - The thermostat shows idle when the heat pump is busy with hot water or is
-  blocked, for example by a price schedule.
+  blocked, for example by a price schedule or because *Heating* or *Cooling* is
+  off.
 - It stops when the room sensor is unavailable or sends nothing for 2 hours.
 - If Home Assistant stops while the thermostat is heating or cooling, the heat
   pump keeps going until Home Assistant is back.

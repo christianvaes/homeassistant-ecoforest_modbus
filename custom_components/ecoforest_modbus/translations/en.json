@@ -231,6 +231,14 @@
         "name": "Heating supply target"
       }
     },
+    "switch": {
+      "cooling": {
+        "name": "Cooling"
+      },
+      "heating": {
+        "name": "Heating"
+      }
+    },
     "water_heater": {
       "hot_water": {
         "name": "Hot water",

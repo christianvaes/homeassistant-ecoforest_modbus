@@ -118,6 +118,20 @@
       "thermostat": {
         "default": "mdi:home-thermometer"
       }
+    },
+    "switch": {
+      "cooling": {
+        "default": "mdi:snowflake",
+        "state": {
+          "off": "mdi:snowflake-off"
+        }
+      },
+      "heating": {
+        "default": "mdi:radiator",
+        "state": {
+          "off": "mdi:radiator-off"
+        }
+      }
     }
   }
 }

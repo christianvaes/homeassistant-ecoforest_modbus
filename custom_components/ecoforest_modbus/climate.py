@@ -216,7 +216,7 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         reading = self.coordinator.data
         if reading.season is Season.WINTER:
             return [HVACMode.OFF, HVACMode.HEAT]
-        if reading.season is Season.SUMMER and reading.layout.cooling_enabled:
+        if reading.season is Season.SUMMER and reading.layout.can_cool:
             return [HVACMode.OFF, HVACMode.COOL]
         return [HVACMode.OFF]
 

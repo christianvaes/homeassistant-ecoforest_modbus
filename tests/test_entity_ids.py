@@ -52,6 +52,8 @@ ENTITY_IDS = [
     "sensor.ecoforest_ecogeo_power_consumption",
     "sensor.ecoforest_ecogeo_season",
     "sensor.ecoforest_ecogeo_yearly_efficiency_spf",
+    "switch.ecoforest_ecogeo_cooling",
+    "switch.ecoforest_ecogeo_heating",
     "water_heater.ecoforest_ecogeo_hot_water",
 ]
 
