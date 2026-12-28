@@ -203,10 +203,7 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class EcoforestOptionsFlow(OptionsFlowWithReload):
-    """Choose the room sensor of the thermostat, or take it away.
-
-    The thermostat only exists with a room sensor. Saving reloads the entry.
-    """
+    """Choose the room sensor of the thermostat, or take it away."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None

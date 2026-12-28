@@ -144,7 +144,7 @@
       "message": "De warmtepomp antwoordt niet. Controleer of de gateway aan staat en bereikbaar is."
     },
     "cannot_turn_on": {
-      "message": "De thermostaat kan nu niet aan. De warmtepomp staat in de zomerstand en koelen is daarop uitgeschakeld, of het seizoen is onbekend."
+      "message": "De thermostaat kan nu niet aan. De warmtepomp staat in de zomerstand en is niet ingesteld om te koelen, of het seizoen is onbekend."
     },
     "closing": {
       "message": "De integratie stopt of start opnieuw, dus de instelling is niet gewijzigd. Probeer het zo opnieuw."
@@ -185,7 +185,7 @@
   },
   "issues": {
     "bms_remote_control_off": {
-      "description": "De warmtepomp neemt de vraag van de thermostaat niet aan. Zet BMS remote control aan op het display van de warmtepomp: installateursmenu, Remote control, BMS remote control. Tot die tijd kan de thermostaat niet om warmte of koeling vragen.",
+      "description": "De warmtepomp neemt de vraag van de thermostaat niet aan. Zet BMS remote control aan op het display van de warmtepomp: installateursmenu → Configuration → Remote Control → BUS Control → BMS remote control. Tot die tijd kan de thermostaat niet om warmte of koeling vragen.",
       "title": "Zet BMS remote control aan"
     }
   },

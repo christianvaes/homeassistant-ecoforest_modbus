@@ -1,11 +1,8 @@
 """The thermostat: asks the heat pump for heat or cooling for a room.
 
-It reads a room sensor of the user's choice and gives a bus demand to the
-heat pump (group DG1), next to any thermostat wired to the heat pump. Either
-of them can make it heat. The supply temperature of the demand is the heat
-pump's own: the heating curve, which keeps following the weather while the
-demand runs, or the fixed supply when it heats without a curve, and the
-cooling supply setting for cooling.
+It gives a bus demand to the heat pump (group DG1), next to any thermostat
+wired to it. Either of them can make it heat. The supply temperature follows
+the heating curve of the heat pump, or its fixed heating or cooling supply.
 
 The heat pump has no time limit on a bus demand, so the thermostat sets it
 back to 0 whenever it goes away. It needs BMS remote control on.
@@ -120,8 +117,7 @@ async def async_setup_entry(
 class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
     """A room thermostat that asks the heat pump for heat or cooling.
 
-    It is on or off. On heats in winter and cools in summer, after the season
-    of the heat pump. One target serves both.
+    On heats in winter and cools in summer. One target serves both.
     """
 
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
@@ -197,10 +193,9 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
     @callback
     @override
     def async_entity_id_changed(self, old_entity_id: str) -> None:
-        """Do nothing: a new entity id changes nothing for the demand.
+        """Do nothing, so a new entity id does not end a running demand.
 
-        Without this, Home Assistant removes the entity and adds it again,
-        which would end a running demand.
+        By default Home Assistant removes the entity and adds it again.
         """
 
     @property
@@ -229,8 +224,8 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
     def hvac_action(self) -> HVACAction:
         """Heating or cooling only while the heat pump works for this demand.
 
-        Idle while another controller blocks the demand, and while the heat
-        pump makes hot water, defrosts or heats for another thermostat.
+        Idle while it is blocked, makes hot water, defrosts or heats for another
+        thermostat.
         """
         if self.hvac_mode is HVACMode.OFF:
             return HVACAction.OFF

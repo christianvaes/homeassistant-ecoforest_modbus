@@ -1023,6 +1023,39 @@ async def test_a_new_entity_id_keeps_the_demand_running(
     assert bus(writes) == [(DEMAND, 1)]
 
 
+async def test_a_renamed_room_sensor_is_followed(
+    hass: HomeAssistant,
+    heat_pump: MockModbusUnit,
+    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    *,
+    writes: list[WriteEvent],
+    entity_registry: er.EntityRegistry,
+) -> None:
+    entity_registry.async_get_or_create(
+        "sensor", "test", "1", suggested_object_id="room"
+    )
+    set_room(hass, 19.5)
+    await setup_entry(hass, mock_config_entry)
+    await call(hass, "set_hvac_mode", hvac_mode=HVACMode.HEAT)
+    await advance(hass, freezer, 120)
+    writes.clear()
+
+    entity_registry.async_update_entity(ROOM, name="Living room")
+    assert mock_config_entry.options[CONF_ROOM_SENSOR] == ROOM
+
+    entity_registry.async_update_entity(ROOM, new_entity_id="sensor.living_room")
+    hass.states.async_remove(ROOM)
+    hass.states.async_set(
+        "sensor.living_room", "19.5", {"unit_of_measurement": UnitOfTemperature.CELSIUS}
+    )
+    await advance(hass, freezer, 180)
+
+    assert mock_config_entry.options[CONF_ROOM_SENSOR] == "sensor.living_room"
+    assert hass.states.get(THERMOSTAT).state == HVACMode.HEAT
+    assert bus(writes)[-1] == (DEMAND, 1)
+
+
 async def test_disabling_during_a_write_ends_the_demand_without_an_error(
     hass: HomeAssistant,
     thermostat: MockConfigEntry,

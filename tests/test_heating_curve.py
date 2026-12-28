@@ -16,7 +16,7 @@ from custom_components.ecoforest_modbus.heating_curve import (
     CurveInput,
     Now,
     Text,
-    now_on_curve,
+    _Chart,
     overlaps,
     render,
 )
@@ -120,7 +120,9 @@ def test_the_axes_show_the_points_and_the_supply_with_the_correction(
     ],
 )
 def test_the_target_sits_on_the_curve(curve: CurveInput, expected: Now | None) -> None:
-    assert now_on_curve(curve) == expected
+    chart = _Chart.of(curve)
+    assert chart is not None
+    assert chart.now(curve) == expected
 
 
 def _curves_within_the_emodul_limits() -> list[CurveInput]:

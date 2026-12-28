@@ -144,7 +144,7 @@
       "message": "La pompe à chaleur ne répond pas. Vérifiez que la passerelle est allumée et joignable."
     },
     "cannot_turn_on": {
-      "message": "Le thermostat ne peut pas être allumé maintenant. La pompe à chaleur est en mode été et son rafraîchissement est désactivé, ou la saison est inconnue."
+      "message": "Le thermostat ne peut pas être allumé maintenant. La pompe à chaleur est en mode été et n'est pas configurée pour rafraîchir, ou la saison est inconnue."
     },
     "closing": {
       "message": "L'intégration s'arrête ou redémarre, le réglage n'a donc pas été modifié. Réessayez dans un instant."
@@ -185,7 +185,7 @@
   },
   "issues": {
     "bms_remote_control_off": {
-      "description": "La pompe à chaleur n'accepte pas la demande du thermostat. Activez BMS remote control sur l'écran de la pompe à chaleur : menu installateur, Remote control, BMS remote control. D'ici là, le thermostat ne peut pas demander de chauffage ou de rafraîchissement.",
+      "description": "La pompe à chaleur n'accepte pas la demande du thermostat. Activez BMS remote control sur l'écran de la pompe à chaleur : menu installateur → Configuration → Remote Control → BUS Control → BMS remote control. D'ici là, le thermostat ne peut pas demander de chauffage ou de rafraîchissement.",
       "title": "Activez BMS remote control"
     }
   },

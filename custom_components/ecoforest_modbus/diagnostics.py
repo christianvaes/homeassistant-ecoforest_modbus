@@ -22,9 +22,8 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return what the integration knows, redacted.
 
-    The register dump is read on request, over the connection the polling
-    uses. It shows registers this integration has no entity for, which helps
-    to support other models and firmware versions.
+    The register dump also holds registers without an entity, which helps to
+    support other models and firmware versions.
     """
     coordinator = entry.runtime_data
     registers: dict[str, Any]

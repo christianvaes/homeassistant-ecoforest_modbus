@@ -52,19 +52,17 @@ ATTEMPTS = 2
 LAYOUT_HOLD = timedelta(minutes=1)
 """How long a layout must hold before the settings follow it.
 
-A short odd reading, for example while the controller starts after a power
-cut, changes nothing.
+So a short odd reading, for example after a power cut, changes nothing.
 """
 
 WRITE_HISTORY = 20
 """The last writes kept for the diagnostics."""
 
 CURVE_TARGET_SETTLE = timedelta(seconds=90)
-"""How long the bus demand must not be heat before the target is the curve's.
+"""How long after a bus demand for heat the target is the curve's again.
 
-During a bus demand for heat the target supply shows the supply of that
-demand. After it ends, the heat pump shows its own target again. That took
-under 66 seconds in a test.
+During the demand the heat pump shows the supply of that demand instead. In a
+test its own target was back within 66 seconds.
 """
 
 type EcoforestConfigEntry = ConfigEntry[EcoforestCoordinator]
@@ -110,10 +108,9 @@ type BusPlan = Callable[[Reading], Sequence[tuple[Register, SettingValue]]]
 class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
     """Read the heat pump every 5 seconds.
 
-    The connection belongs to Home Assistant's Modbus integration. It opens on
-    the first request and again after it was lost, so nothing is reloaded for
-    that. The entry is reloaded when the installer changes how the heat pump
-    heats or turns cooling on or off, so only the settings that apply show.
+    Home Assistant's Modbus integration owns the connection and opens it again
+    after it was lost. The entry is only reloaded when the heat pump is set up
+    differently, so only the settings that apply show.
     """
 
     config_entry: EcoforestConfigEntry
@@ -172,10 +169,8 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
     def _follow_layout(self, layout: Layout, now: datetime) -> None:
         """Make the settings follow a layout once it held for a minute.
 
-        The entities are made for the layout of the first poll. When that
-        layout held, settings left in the registry from another layout are
-        removed, for example after the installer changed the heat pump while
-        Home Assistant was off. A new layout that holds reloads the entry.
+        Removes the entities that do not apply, also those left from before Home
+        Assistant started. A layout other than the shown one reloads the entry.
         """
         if self._shown_layout is None:
             self._shown_layout = layout
@@ -193,9 +188,7 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
     def _follow_curve_target(self, reading: Reading, now: datetime) -> None:
         """Keep the target supply of the heating curve, from outside a demand.
 
-        A bus demand for heat makes the heat pump show the supply of that
-        demand as its target. So the target only counts once the demand was
-        not heat for a while, and each reading with it clears the kept one.
+        See ``CURVE_TARGET_SETTLE``.
         """
         if reading.bus_demand == Demand.HEAT:
             self._heat_demand_seen = now
@@ -206,11 +199,7 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
             self.curve_target = reading.target_supply_temperature
 
     async def async_write(self, target: Register, value: SettingValue) -> None:
-        """Set one setting, then show the heat pump as it is now.
-
-        All checks happen in the register model. After a write the heat pump
-        is read again, so the entities show what it holds.
-        """
+        """Set one setting, then read the heat pump again to show what it holds."""
         async with self._lock:
             if self._closing:
                 raise HomeAssistantError(
@@ -283,12 +272,9 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
     async def async_write_bus(self, plan: BusPlan) -> BusResult:
         """Write a bus demand and its supply temperature, in one go.
 
-        ``plan`` gives the writes for the latest reading. It runs under the
-        lock, so a decision made earlier never lands after a newer one. A
-        supply that does not read back is no reason to stop: the heat pump
-        sets it back with BMS remote control off, and the th-Touch writes it
-        too. Any other failure of a supply stops before the demand. The heat
-        pump is only read again after a write.
+        ``plan`` runs under the lock, so an older decision never lands after a
+        newer one. A supply that does not read back does not stop the demand: the
+        th-Touch may have written it too. Any other failed supply does.
         """
         async with self._lock:
             writes = plan(self.data)
@@ -364,8 +350,7 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
     async def async_close(self) -> None:
         """Finish a running write and refuse writes that arrive after it.
 
-        Unloading calls this after the entities are gone and before the
-        connection closes, so no write runs while it closes.
+        Called before the connection closes.
         """
         async with self._lock:
             self._closing = True

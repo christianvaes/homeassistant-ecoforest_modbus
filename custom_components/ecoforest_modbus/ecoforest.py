@@ -1,7 +1,4 @@
-"""Register model of an Ecoforest ecoGEO heat pump.
-
-This module knows nothing about Home Assistant. It only needs a ``ModbusUnit``
-from modbus-connection, so it can be tested against the in-memory mock.
+"""Register model of an Ecoforest ecoGEO heat pump, without Home Assistant.
 
 The heat pump has a Carel pCO controller that answers Modbus RTU on its BMS
 port (19200 baud, 8 data bits, no parity, 2 stop bits). An RS485 to Ethernet
@@ -11,21 +8,14 @@ The addresses come from the Ecoforest "Quick guide to Modbus communications"
 for the ecoGEO 1-6, 1-9, 3-12 and 5-22 kW units and from measurements on an
 ecoGEO B4 3-12 (firmware 0.4.52). Analog values are tenths, so 251 is 25.1.
 
-Reading uses function codes 1 (coils) and 3 (holding registers). Writing uses
-5 (one coil) and 6 (one register), and only for the addresses in
-``WRITABLE``. The settings are the ones the thermostat, eModul and the app of
-Ecoforest change themselves. They work with BMS remote control off. All
-except the fixed heating supply and cooling on or off were tested on an
-ecoGEO B4 3-12, firmware 0.4.52.
+Only the addresses in ``WRITABLE`` are ever written. A setting is checked,
+read first, and only written when it differs. The settings work with BMS
+remote control off.
 
-The thermostat of this integration also writes three bus registers from the
-Ecoforest guide: the demand of group DG1 and its heating and cooling supply
-temperature. The heat pump only takes those with BMS remote control on. With
-it off, it sets them back within about a second. The heat pump has no time
-limit on a bus demand: it stays until it is set back to 0.
-
-A setting is checked and encoded here, read first, and only written when it
-differs. Home Assistant code never handles raw register values.
+The bus registers of the thermostat (demand and supply temperatures of group
+DG1) need BMS remote control on. With it off, the heat pump sets them back
+within about a second. A bus demand has no time limit: it stays until it is
+set back to 0.
 """
 
 from __future__ import annotations
@@ -94,18 +84,16 @@ class Activity(StrEnum):
 DEFROST_MODE = 4
 """Register 5277 holds this value while the air unit defrosts.
 
-The register reads 0 when idle and 2 while heating or making hot water, so it
-holds the mode of the heat pump. The value 4 has not been seen during a real
-defrost yet.
+It reads 0 when idle and 2 while heating or making hot water. The value 4 has
+not been seen during a real defrost yet.
 """
 
 
 class OperatingMode(StrEnum):
-    """What the heat pump may do when there is demand: heat, cool, or choose.
+    """What the heat pump may do when there is demand.
 
-    The app of Ecoforest calls these Verwarming, Koeling and Auto Wp. With
-    Auto the heat pump switches between heat and cool on the outdoor
-    temperature by itself.
+    The app of Ecoforest calls these Verwarming, Koeling and Auto Wp. Auto
+    chooses by the outdoor temperature.
     """
 
     HEAT = "heat"
@@ -184,11 +172,10 @@ ALARM_COILS: Mapping[int, str] = MappingProxyType(
         39: "low_evaporation",
     }
 )
-"""Alarm coils with the name Ecoforest gives the alarm.
+"""Alarm coils with the name from the Ecoforest alarm guide for the ecoGEO.
 
-From the Ecoforest alarm guide for the ecoGEO. Not yet seen with a real alarm.
-Coils 33 and 39 share one name in that guide. Coils 29 and 30 in the same
-range are settings, not alarms.
+Not yet seen with a real alarm. Coils 33 and 39 share one name in that guide.
+Coils 29 and 30 are settings, not alarms.
 """
 UNNAMED_ALARM_COILS = (1, 3, 16, 24, 40, 41)
 """Alarm coils without a name from Ecoforest. They show as ``other``."""
@@ -247,9 +234,8 @@ TEMPERATURE_LIMITS: Mapping[Register, tuple[float, float]] = MappingProxyType(
 )
 """Lowest and highest value of each temperature setting, in degrees.
 
-The heating curve and cooling ranges are the ones eModul offers. eModul offers
-no range for the fixed heating supply, so it has the range of the highest
-point of the curve.
+The ranges are the ones eModul offers. It has none for the fixed heating
+supply, so that has the range of the highest point of the curve.
 """
 TEMPERATURE_STEP = 0.5
 """Temperature settings are written in steps of half a degree, as eModul does."""
@@ -301,9 +287,8 @@ READ_BACK_RETRY = 1.0
 DEMAND_READ_BACK_WAIT = 2.0
 """Seconds before a bus demand is read back.
 
-With BMS remote control off the heat pump sets the demand back to 0, but the
-first read back can still show the new value. It was back to 0 within a
-second in tests.
+With BMS remote control off the first read back can still show the new value.
+In tests the heat pump set it back within a second.
 """
 
 
@@ -350,11 +335,7 @@ class OutOfRangeError(ValueError):
 
 
 class UnconfirmedWriteError(Exception):
-    """The heat pump did not confirm the new value.
-
-    The write was sent, or may have been sent before the connection failed,
-    and no answer or read back confirmed it. The setting may have changed.
-    """
+    """The heat pump did not confirm the new value, so it may have changed."""
 
     def __init__(self, change: Change) -> None:
         """``change`` is the write that was sent."""
@@ -374,9 +355,8 @@ class RefusedError(Exception):
 class UnknownSettingError(Exception):
     """The heat pump holds a value outside the known range of a setting.
 
-    The address may mean something else on this model or firmware, so the
-    setting is not written. ``target`` is the setting with the unknown value,
-    which may be another point of the heating curve than the one written.
+    The address may mean something else on this model or firmware, so nothing
+    is written. ``target`` may be another point of the curve than the new one.
     """
 
     def __init__(self, target: Register, raw: int) -> None:
@@ -463,8 +443,8 @@ class Reading:
 def modbus_params(host: str, port: int) -> ModbusSerialParams:
     """Describe the gateway as a serial line carried over TCP.
 
-    The line settings are set on the gateway itself. They are given here as
-    well, so every user of the same gateway asks for the same link.
+    The gateway has its own line settings. They are given here as well, so
+    every user of the same gateway asks for the same link.
     """
     return ModbusSerialParams(
         device=f"socket://{host}:{port}",
@@ -519,12 +499,7 @@ def _curve_correction(value: int) -> CurveCorrection | None:
 
 
 def _setting(target: Register, value: int) -> float | None:
-    """Convert a temperature setting, unknown when it is outside its range.
-
-    A value outside the range points to another model or firmware, where the
-    address may mean something else. Such a setting is shown as unknown and
-    never written.
-    """
+    """Convert a temperature setting, unknown when it is outside its range."""
     degrees = _signed(value) / 10
     low, high = TEMPERATURE_LIMITS[target]
     return degrees if low <= degrees <= high else None
@@ -546,10 +521,8 @@ def _hot_water_setpoint(value: int) -> float | None:
 def _alarms(coils: Mapping[int, bool]) -> tuple[str, tuple[str, ...]]:
     """Return the cause to show and every active alarm coil, by name.
 
-    Coil 50 is 1 while there is no alarm. While it reports an alarm, the cause
-    is the named alarm with the lowest coil, or ``other`` when no named alarm
-    coil is on. Without an alarm the cause is ``none``. The active list is
-    kept even then, so a latched coil can still be seen.
+    The cause is the named alarm with the lowest coil, or ``other``. The active
+    list is kept without an alarm, so a latched coil can still be seen.
     """
     active = tuple(
         dict.fromkeys(
@@ -587,8 +560,7 @@ def _activity(
 ) -> Activity:
     """Tell what the heat pump works on from its demands.
 
-    Defrosting comes first: an air unit set to defrost with the hot water
-    tank may ask for hot water at the same time.
+    Defrosting comes first: it may ask for hot water at the same time.
     """
     if defrosting:
         return Activity.DEFROSTING
@@ -657,7 +629,8 @@ async def async_read(unit: ModbusUnit) -> Reading:
         activity=_activity(
             defrosting=holding[5277] == DEFROST_MODE,
             hot_water=coils[58],
-            zone=coils[60],
+            # Coil 60 stays on for minutes after heating was turned off.
+            zone=coils[60] and (summer or coils[105]),
             summer=summer,
         ),
         operating_mode=_operating_mode(holding[5024]),
@@ -693,12 +666,10 @@ _CHOICES: Mapping[Register, type] = MappingProxyType(
 
 
 def encode(target: Register, value: SettingValue) -> int:
-    """Return the raw value of ``target`` for ``value``.
+    """Return the raw value of ``target`` for ``value``, rounded and checked.
 
-    Temperatures are rounded to the step of the setting and checked against
-    its range. Raises ``OutOfRangeError`` for a temperature outside it,
-    ``TypeError`` for a value of the wrong kind and ``ValueError`` for an
-    address that is not writable.
+    Raises ``OutOfRangeError``, ``TypeError`` for a value of the wrong kind and
+    ``ValueError`` for an address that is not writable.
     """
     if target not in WRITABLE:
         raise ValueError(f"{target} is not writable")
@@ -740,8 +711,7 @@ def _is_known(  # noqa: PLR0911 - one return per kind of setting
 ) -> bool:
     """Tell whether the heat pump holds a value this integration understands.
 
-    Any other value may mean that the address is used for something else on
-    this model or firmware, so the setting is not written.
+    If not, the address may mean something else on this model or firmware.
     """
     if target in BUS_SUPPLY_LIMITS:
         # Written by other controllers too, never a setting of the heat pump.
@@ -771,10 +741,7 @@ def broken_curve_rule(
 ) -> CurveRule | None:
     """Return the rule a heating curve breaks, ``None`` for a valid curve.
 
-    The curve runs from the highest point at the external outdoor temperature
-    down to the range point, where supply and outdoor temperature are equal.
-    So the external point must be below the range point, and the highest
-    point must not be below it.
+    At the range point the supply and outdoor temperature are equal.
     """
     if external >= range_point:
         return CurveRule.EXTERNAL_BELOW_RANGE
@@ -788,12 +755,11 @@ class CurveStart:
     """Where a bus demand for heat started on the heating curve.
 
     During such a demand the heat pump does not show the target of its own
-    curve. It uses about half the outdoor temperature of now and half a slow
-    average of the past days. The target at the start gives that slow half,
-    and it is kept for as long as the demand runs, so a demand of many days
-    can lag behind a change of the weather. In three weeks of data of
-    one ecoGEO B4 3-12, at 1 to 12 °C outdoors, the result was usually within
-    0.2 degrees of the heat pump after 12 hours.
+    curve. That uses about half the outdoor temperature of now and half a slow
+    average of the past days. The target at the start gives the slow half, which
+    is kept while the demand runs, so a demand of many days can lag behind the
+    weather. In three weeks of data of one ecoGEO B4 3-12 the result was usually
+    within 0.2 degrees of the heat pump after 12 hours.
     """
 
     supply: float
@@ -849,8 +815,7 @@ def _curve(reading: Reading) -> tuple[float, float, float, int] | None:
 async def async_check_curve(unit: ModbusUnit, target: Register, degrees: float) -> None:
     """Refuse a curve point that turns the heating curve the wrong way round.
 
-    The other points are read fresh, as eModul or the thermostat may have
-    changed them since the last poll.
+    Reads the other points again, as they may have changed since the last poll.
     """
     first = CURVE_POINTS[0].address
     values = await unit.read_holding_registers(first, len(CURVE_POINTS))
@@ -875,17 +840,12 @@ async def async_write(
 ) -> Change | None:
     """Set one setting and check that the heat pump holds it.
 
-    The value is encoded and checked first (see ``encode``). The setting is
-    then read, and only written when it differs, so a value set elsewhere a
-    moment ago is not written again. Returns the change, or ``None`` when
-    nothing was written.
+    Returns the change, or ``None`` when it held the value already.
 
-    Raises ``UnknownSettingError`` when the heat pump holds a value outside
-    the known range, ``InvalidCurveError`` for a heating curve the wrong way
-    round, ``RefusedError`` when the heat pump refuses the value,
-    ``NotAppliedError`` if the value does not read back,
-    ``UnconfirmedWriteError`` if the answer to the write or the read back is
-    lost, and ``ModbusError`` if it does not answer before the write.
+    Raises the errors of ``encode``, ``UnknownSettingError``,
+    ``InvalidCurveError``, ``RefusedError``, ``NotAppliedError`` if the value
+    does not read back, ``UnconfirmedWriteError`` if an answer is lost after
+    the write was sent, and ``ModbusError`` before that.
     """
     raw = encode(target, value)
     current = await _async_read_one(unit, target)
@@ -928,11 +888,9 @@ async def async_write(
 async def async_probe(unit: ModbusUnit) -> str:
     """Check that an ecoGEO answers and return its firmware version.
 
-    The controller has no marker or serial number to read. Its clock and its
-    firmware version sit at fixed addresses, so a device that answers with a
-    valid time of day and date and a version is taken to be one.
-
-    Raises ``NotEcoforestError`` for any other answer.
+    The controller has no marker or serial number to read. So a device with a
+    valid clock and a firmware version at the right addresses is taken to be
+    one. Raises ``NotEcoforestError`` for any other answer.
     """
     clock = await unit.read_holding_registers(CLOCK_ADDRESS, 5)
     hour, minute, day, month, year = clock

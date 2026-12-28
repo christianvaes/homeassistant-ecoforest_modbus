@@ -46,11 +46,7 @@ async def async_setup_entry(
     entry: EcoforestConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the main switch, the operating mode and the curve correction.
-
-    The curve correction only works with the heating curve, so it is only
-    added when it applies.
-    """
+    """Add the main switch, the operating mode and the curve correction."""
     coordinator = entry.runtime_data
     entities: list[SelectEntity] = [
         EcoforestHeatPump(coordinator, HEAT_PUMP),

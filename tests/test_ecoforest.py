@@ -161,6 +161,14 @@ async def test_activity_follows_the_demands(
     assert (await async_read(heat_pump)).activity is expected
 
 
+async def test_activity_is_idle_while_heating_is_off(heat_pump: MockModbusUnit) -> None:
+    # The demand of the zone stays on for minutes after heating was turned off.
+    heat_pump.coil[60] = True
+    heat_pump.coil[105] = False
+
+    assert (await async_read(heat_pump)).activity is Activity.IDLE
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [

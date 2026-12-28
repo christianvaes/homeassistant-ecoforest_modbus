@@ -59,6 +59,19 @@ async def test_set_temperature_writes_the_setpoint_and_shows_it_at_once(
     assert hass.states.get(HOT_WATER).attributes[ATTR_TEMPERATURE] == 50.0
 
 
+async def test_set_temperature_with_a_mode_sets_both(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, writes: list[WriteEvent]
+) -> None:
+    await _call(
+        hass,
+        SERVICE_SET_TEMPERATURE,
+        **{ATTR_TEMPERATURE: 50, ATTR_OPERATION_MODE: STATE_OFF},
+    )
+
+    assert [(e.address, e.values) for e in writes] == [(17, [500]), (106, [False])]
+    assert hass.states.get(HOT_WATER).state == STATE_OFF
+
+
 async def test_turn_off_and_on(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, writes: list[WriteEvent]
 ) -> None:

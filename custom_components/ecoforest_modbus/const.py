@@ -22,7 +22,5 @@ DEFAULT_UNIT_ID = 17
 SCAN_INTERVAL = timedelta(seconds=5)
 """Often, so automations see a change within seconds.
 
-One round is six requests and takes under a second, so the controller has
-plenty of time in between. Only values that changed are written to Home
-Assistant.
+One round is six requests and takes under a second.
 """

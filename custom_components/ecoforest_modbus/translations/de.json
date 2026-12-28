@@ -144,7 +144,7 @@
       "message": "Die Wärmepumpe antwortet nicht. Prüfe, ob das Gateway eingeschaltet und erreichbar ist."
     },
     "cannot_turn_on": {
-      "message": "Der Thermostat kann jetzt nicht eingeschaltet werden. Die Wärmepumpe ist im Sommerbetrieb und das Kühlen ist dort ausgeschaltet, oder die Jahreszeit ist unbekannt."
+      "message": "Der Thermostat kann jetzt nicht eingeschaltet werden. Die Wärmepumpe ist im Sommerbetrieb und nicht zum Kühlen eingerichtet, oder die Jahreszeit ist unbekannt."
     },
     "closing": {
       "message": "Die Integration wird beendet oder neu gestartet, die Einstellung wurde nicht geändert. Versuchen Sie es gleich erneut."
@@ -185,7 +185,7 @@
   },
   "issues": {
     "bms_remote_control_off": {
-      "description": "Die Wärmepumpe nimmt die Anforderung des Thermostats nicht an. Schalte BMS remote control am Display der Wärmepumpe ein: Installateurmenü, Remote control, BMS remote control. Bis dahin kann der Thermostat keine Wärme oder Kühlung anfordern.",
+      "description": "Die Wärmepumpe nimmt die Anforderung des Thermostats nicht an. Schalte BMS remote control am Display der Wärmepumpe ein: Installateurmenü → Configuration → Remote Control → BUS Control → BMS remote control. Bis dahin kann der Thermostat keine Wärme oder Kühlung anfordern.",
       "title": "BMS remote control einschalten"
     }
   },

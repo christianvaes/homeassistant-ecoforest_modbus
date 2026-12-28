@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import cast
 
 from homeassistant.components.water_heater import (
+    ATTR_OPERATION_MODE,
     WaterHeaterEntity,
     WaterHeaterEntityDescription,
     WaterHeaterEntityFeature,
@@ -75,10 +76,12 @@ class EcoforestHotWater(EcoforestEntity, WaterHeaterEntity):
         return STATE_ON if self.coordinator.data.hot_water_enabled else STATE_OFF
 
     async def async_set_temperature(self, **kwargs: object) -> None:
-        """Set the hot water setpoint."""
+        """Set the hot water setpoint, and turn it off or on when that is given."""
         # The water heater action has already checked that this is a number.
         temperature = cast(float, kwargs[ATTR_TEMPERATURE])
         await self.coordinator.async_write(HOT_WATER_SETPOINT, temperature)
+        if (mode := kwargs.get(ATTR_OPERATION_MODE)) is not None:
+            await self.async_handle_set_operation_mode(cast(str, mode))
 
     async def async_set_operation_mode(self, operation_mode: str) -> None:
         """Turn hot water off or on."""

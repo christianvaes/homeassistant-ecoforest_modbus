@@ -1,18 +1,13 @@
 """Draw the heating curve as an SVG image, without Home Assistant.
 
 The curve is flat at the highest point up to the external point, then falls
-in a straight line to the range point, where it ends. The range point is
-both an outdoor and a supply temperature. The correction shifts the whole
-curve up or down.
+in a straight line to the range point. The correction shifts it up or down.
 
-A dot marks the target supply temperature on the curve. On the slope the
-dot is placed by the target: the heat pump follows a damped outdoor
-temperature, so it can differ from the outdoor temperature of this moment.
-On the flat part the target is the same at any outdoor temperature, so the
-dot sits at the measured outdoor temperature.
+A dot marks the target supply temperature. On the slope the target places it,
+as the heat pump follows a damped outdoor temperature. On the flat part it
+sits at the measured outdoor temperature.
 
-Texts never overlap each other, the curve, the guide lines or the dots. Each
-text tries a few fixed spots in turn and is left out when none is free.
+Each text tries a few fixed spots and is left out when none is free.
 """
 
 from __future__ import annotations
@@ -95,12 +90,6 @@ def render(curve: CurveInput) -> bytes | None:
     """Draw the heating curve, ``None`` when a setting is unknown or invalid."""
     chart = _Chart.of(curve)
     return None if chart is None else chart.draw(chart.now(curve))
-
-
-def now_on_curve(curve: CurveInput) -> Now | None:
-    """Return where the target sits on the curve, ``None`` when it is off it."""
-    chart = _Chart.of(curve)
-    return None if chart is None else chart.now(curve)
 
 
 def overlaps(a: Box, b: Box) -> bool:
@@ -235,9 +224,7 @@ class _Chart:
     def _place_now(self, labels: _Labels, now: Now) -> None:
         """Put "Now" next to the dot, clear of the names of the points.
 
-        Below the flat part, below the slope near the knee, above it near the
-        range point. One spot is always free: the test of all curves within
-        the limits of eModul checks this.
+        One spot is always free, as the test of all curves checks.
         """
         text = f"Now {now.shown} °C"
         x, y = self.px(now.outdoor), self.py(now.supply)

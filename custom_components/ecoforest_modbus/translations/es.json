@@ -144,7 +144,7 @@
       "message": "La bomba de calor no responde. Comprueba que la pasarela esté encendida y accesible."
     },
     "cannot_turn_on": {
-      "message": "El termostato no se puede encender ahora. La bomba de calor está en modo verano y su frío está apagado, o la temporada es desconocida."
+      "message": "El termostato no se puede encender ahora. La bomba de calor está en modo verano y no está configurada para enfriar, o la temporada es desconocida."
     },
     "closing": {
       "message": "La integración se está deteniendo o reiniciando, por lo que el ajuste no se cambió. Inténtelo de nuevo en un momento."
@@ -185,7 +185,7 @@
   },
   "issues": {
     "bms_remote_control_off": {
-      "description": "La bomba de calor no acepta la demanda del termostato. Activa BMS remote control en la pantalla de la bomba de calor: menú de instalador, Remote control, BMS remote control. Hasta entonces, el termostato no puede pedir calor ni frío.",
+      "description": "La bomba de calor no acepta la demanda del termostato. Activa BMS remote control en la pantalla de la bomba de calor: menú de instalador → Configuration → Remote Control → BUS Control → BMS remote control. Hasta entonces, el termostato no puede pedir calor ni frío.",
       "title": "Activa BMS remote control"
     }
   },

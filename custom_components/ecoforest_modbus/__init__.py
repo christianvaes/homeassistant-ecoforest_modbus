@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_entity_registry_updated_event
 
 from .const import (
     CONF_ROOM_SENSOR,
@@ -49,6 +50,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) ->
         # The thermostat could not end its demand when it went away, and
         # without a thermostat nothing else would.
         await coordinator.async_end_demand()
+    _follow_room_sensor(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
 
@@ -56,6 +58,26 @@ async def async_unload_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) -
     """Stop polling. The Modbus integration closes the connection."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
     await entry.runtime_data.async_close()
+
+
+def _follow_room_sensor(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
+    """Keep the thermostat on its room sensor when that gets a new entity id."""
+    if not (sensor := entry.options.get(CONF_ROOM_SENSOR)):
+        return
+
+    @callback
+    def renamed(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+        data = event.data
+        if data["action"] != "update" or "entity_id" not in data["changes"]:
+            return
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_ROOM_SENSOR: data["entity_id"]}
+        )
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    entry.async_on_unload(
+        async_track_entity_registry_updated_event(hass, sensor, renamed)
+    )
 
 
 def _has_thermostat(hass: HomeAssistant, entry: EcoforestConfigEntry) -> bool:

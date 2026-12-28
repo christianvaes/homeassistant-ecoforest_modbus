@@ -87,8 +87,7 @@ def _last_12_months(
 ) -> EcoforestSensorDescription:
     """Describe the heat pump's own counters of the last 12 months, added up.
 
-    No state class: the sum drops when the oldest month falls out, so it is
-    not a counter for the Energy dashboard.
+    No state class: the sum drops when the oldest month falls out.
     """
     return EcoforestSensorDescription(
         key=key,

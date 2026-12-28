@@ -254,7 +254,7 @@
       "message": "The heat pump does not answer. Check that the gateway is on and reachable."
     },
     "cannot_turn_on": {
-      "message": "The thermostat cannot be turned on now. The heat pump is in summer mode and its cooling is turned off, or its season is unknown."
+      "message": "The thermostat cannot be turned on now. The heat pump is in summer mode and is not set up to cool, or its season is unknown."
     },
     "closing": {
       "message": "The integration is stopping or restarting, so the setting was not changed. Try again in a moment."
@@ -295,7 +295,7 @@
   },
   "issues": {
     "bms_remote_control_off": {
-      "description": "The heat pump does not take the demand of the thermostat. Turn on BMS remote control on the display of the heat pump: installer menu, Remote control, BMS remote control. Until then the thermostat cannot ask for heat or cooling.",
+      "description": "The heat pump does not take the demand of the thermostat. Turn on BMS remote control on the display of the heat pump: installer menu → Configuration → Remote Control → BUS Control → BMS remote control. Until then the thermostat cannot ask for heat or cooling.",
       "title": "Turn on BMS remote control"
     }
   },

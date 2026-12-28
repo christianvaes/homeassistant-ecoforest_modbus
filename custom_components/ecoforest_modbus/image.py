@@ -50,8 +50,7 @@ def _curve(reading: Reading) -> CurveInput:
 class EcoforestHeatingCurve(EcoforestEntity, ImageEntity):
     """The heating curve with the current target supply temperature on it.
 
-    Drawn again on each poll, but only a new image counts as an update, so the
-    history gets an entry only when the picture changes.
+    Only a new image counts as an update, to keep the history small.
     """
 
     _attr_content_type = "image/svg+xml"

@@ -1,9 +1,4 @@
-"""Which entities apply to how the heat pump is set up.
-
-The one place that knows this. The platforms only add the entities that
-apply, and the coordinator removes the ones that no longer apply after the
-installer changed the heat pump.
-"""
+"""Which entities apply to how the heat pump is set up."""
 
 from __future__ import annotations
 
