@@ -30,5 +30,7 @@ jobs:
           uv venv --python 3.14 .venv
           uv pip install --python .venv/bin/python -r requirements_dev.txt
           uv pip install --python .venv/bin/python --upgrade --prerelease allow "pytest-homeassistant[bluetooth]"
+          # The Modbus libraries at the versions this Home Assistant installs.
+          uv pip install --python .venv/bin/python $(jq -r '.requirements[]' .venv/lib/python3.14/site-packages/homeassistant/components/modbus/manifest.json)
       - name: Test
         run: scripts/test
