@@ -46,7 +46,7 @@ rules:
   config-entry-unloading: done
   docs-configuration-parameters:
     status: done
-    comment: The options choose the room sensor of the thermostat and its correction.
+    comment: The options choose the room sensor of the thermostat, its correction, and the sources and limits of smart control.
   docs-installation-parameters: done
   entity-unavailable: done
   integration-owner: done

@@ -5,17 +5,19 @@ from __future__ import annotations
 import asyncio
 from collections import deque
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
 import logging
-from typing import override
+from typing import TYPE_CHECKING, override
 
 from modbus_connection import ModbusError, ModbusUnit
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailedUnreachable,
@@ -42,7 +44,10 @@ from .ecoforest import (
     async_read,
     async_write as async_write_setting,
 )
-from .settings import remove_entities_that_do_not_apply
+from .settings import remove_entities_that_do_not_apply, unique_id
+
+if TYPE_CHECKING:
+    from .smart_control import SmartControl
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -138,6 +143,8 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
         self._seen_since = dt_util.utcnow()
         self._settled_layout: Layout | None = None
         self._closing = False
+        self.smart_control: SmartControl | None = None
+        """Set when a function of smart control is filled in."""
         self.writes: deque[Write] = deque(maxlen=WRITE_HISTORY)
         # Counts as a bus demand for heat, as one may run from before the start.
         self._heat_demand_seen = dt_util.utcnow()
@@ -152,7 +159,7 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
         async with self._lock:
             for _ in range(ATTEMPTS):
                 try:
-                    reading = await async_read(self.unit)
+                    reading = await self._async_read()
                 except ModbusError as err:
                     error = err
                 else:
@@ -165,6 +172,22 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
         raise UpdateFailedUnreachable(
             translation_domain=DOMAIN, translation_key="cannot_connect"
         ) from error
+
+    async def _async_read(self) -> Reading:
+        """Read the heat pump.
+
+        With cooling off it may say that it cannot cool. A cooling switch that
+        was there before tells that it can, and must stay to turn it on again.
+        """
+        reading = await async_read(self.unit)
+        if reading.cooling_enabled or reading.layout.can_cool:
+            return reading
+        cooling = unique_id(self.config_entry.entry_id, "cooling")
+        if not er.async_get(self.hass).async_get_entity_id(
+            Platform.SWITCH, DOMAIN, cooling
+        ):
+            return reading
+        return replace(reading, layout=reading.layout._replace(can_cool=True))
 
     def _follow_layout(self, layout: Layout, now: datetime) -> None:
         """Make the settings follow a layout once it held for a minute.
@@ -262,7 +285,7 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
             if change is not None:
                 self._remember(change, "applied")
             try:
-                reading = await async_read(self.unit)
+                reading = await self._async_read()
             except ModbusError:
                 # The write held. The next poll shows it.
                 return
@@ -284,7 +307,7 @@ class EcoforestCoordinator(DataUpdateCoordinator[Reading]):
             if not wrote:
                 return result
             try:
-                reading = await async_read(self.unit)
+                reading = await self._async_read()
             except ModbusError:
                 # The next poll shows what the heat pump holds.
                 return result

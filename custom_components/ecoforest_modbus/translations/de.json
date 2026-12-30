@@ -50,7 +50,7 @@
             },
             "data_description": {
               "port": "Der am Gateway eingestellte TCP-Port.",
-              "room_sensor": "Nur wenn du Home Assistant als Thermostat für die Wärmepumpe nutzen möchtest. Du kannst ihn auch später wählen.",
+              "room_sensor": "Nur wenn du Home Assistant als Thermostat der Wärmepumpe nutzen möchtest. Du kannst ihn auch später wählen.",
               "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe."
             },
             "name": "Erweitert"
@@ -147,16 +147,16 @@
       "message": "Der Thermostat kann jetzt nicht eingeschaltet werden. Die Wärmepumpe ist im Sommerbetrieb und nicht zum Kühlen eingerichtet, oder die Jahreszeit ist unbekannt."
     },
     "closing": {
-      "message": "Die Integration wird beendet oder neu gestartet, die Einstellung wurde nicht geändert. Versuchen Sie es gleich erneut."
+      "message": "Die Integration wird beendet oder neu gestartet, die Einstellung wurde nicht geändert. Versuche es gleich erneut."
     },
     "curve_point_unknown": {
-      "message": "Ein anderer Punkt der Heizkurve hat einen Wert außerhalb des bekannten Bereichs, deshalb kann die Kurve nicht geprüft werden. Ändern Sie ihn an der Wärmepumpe selbst."
+      "message": "Ein anderer Punkt der Heizkurve hat einen Wert außerhalb des bekannten Bereichs, deshalb kann die Kurve nicht geprüft werden. Ändere ihn an der Wärmepumpe selbst."
     },
     "external_below_range": {
-      "message": "Der Außenpunkt ({external} °C) muss niedriger sein als der Heizgrenzpunkt ({range} °C)."
+      "message": "Heating curve external point ({external} °C) muss niedriger sein als Heating curve range point ({range} °C)."
     },
     "highest_above_range": {
-      "message": "Der höchste Punkt ({highest} °C) darf nicht niedriger sein als der Heizgrenzpunkt ({range} °C)."
+      "message": "Heating curve highest point ({highest} °C) darf nicht niedriger sein als Heating curve range point ({range} °C)."
     },
     "hot_water_out_of_range": {
       "message": "Die Warmwassertemperatur muss zwischen {min} und {max} °C liegen."
@@ -171,7 +171,7 @@
       "message": "Diese Einstellung muss zwischen {min} und {max} °C liegen."
     },
     "setting_unknown": {
-      "message": "Die Wärmepumpe hat für diese Einstellung einen Wert außerhalb des bekannten Bereichs, deshalb wird sie nicht geändert. Ändern Sie sie an der Wärmepumpe selbst."
+      "message": "Die Wärmepumpe hat für diese Einstellung einen Wert außerhalb des bekannten Bereichs, deshalb wird sie nicht geändert. Ändere sie an der Wärmepumpe selbst."
     },
     "write_failed": {
       "message": "Die Wärmepumpe antwortet nicht, daher wurde die Einstellung nicht geändert."
@@ -180,7 +180,7 @@
       "message": "Die Wärmepumpe hat diesen Wert abgelehnt, die Einstellung wurde nicht geändert."
     },
     "write_unconfirmed": {
-      "message": "Die Wärmepumpe hat den neuen Wert nicht bestätigt. Die Einstellung wurde möglicherweise geändert, prüfen Sie sie, bevor Sie es erneut versuchen."
+      "message": "Die Wärmepumpe hat den neuen Wert nicht bestätigt. Die Einstellung wurde möglicherweise geändert, prüfe sie, bevor du es erneut versuchst."
     }
   },
   "issues": {
@@ -192,16 +192,75 @@
   "options": {
     "step": {
       "init": {
+        "title": "Einstellungen",
         "data": {
-          "room_correction": "Korrektur",
-          "room_sensor": "Raumsensor"
+          "thermostat_title": "Thermostat",
+          "room_sensor": "Raumsensor",
+          "room_correction": "Korrektur des Raumsensors",
+          "smart_control_title": "Smarte Steuerung",
+          "price_sensor": "Preissensor",
+          "weather": "Wetterquelle"
         },
         "data_description": {
-          "room_correction": "Wird zum Wert des Raumsensors addiert, für einen Sensor, der zu hoch oder zu niedrig misst.",
-          "room_sensor": "Ein Temperatursensor im Raum. Er muss mindestens einmal pro Stunde einen Messwert senden."
+          "room_sensor": "Ein Temperatursensor, der die Raumtemperatur misst.",
+          "price_sensor": "Ein Sensor der Custom-Integration Nord Pool. Für Warmwasser, und zusammen mit einer Wetterquelle für Heizen und Kühlen.",
+          "weather": "Eine Wetterquelle mit einer Vorhersage pro Tag. Für den Wechsel der Betriebsart, und zusammen mit einem Preissensor für Heizen und Kühlen."
         },
-        "description": "Wähle einen Raumsensor für einen Thermostat, der die Wärmepumpe um Wärme oder Kühlung bittet. Leer lassen für keinen Thermostat. Der Thermostat braucht BMS remote control im Installateurmenü der Wärmepumpe.",
-        "title": "Thermostat"
+        "sections": {
+          "hot_water": {
+            "name": "Warmwasser nach Preis",
+            "description": "Erwärmt das Wasser nur in der gewählten Anzahl der günstigsten Stunden pro Tag. In den übrigen Stunden bleibt es auf der minimalen Temperatur.",
+            "data": {
+              "cheapest_hours": "Anzahl der günstigsten Stunden pro Tag",
+              "normal_temperature": "Normale Warmwassertemperatur",
+              "minimum_temperature": "Minimale Warmwassertemperatur"
+            }
+          },
+          "heating_cooling": {
+            "name": "Heizen und Kühlen nach Preis",
+            "description": "Schaltet Heizen und Kühlen in den teuersten Stunden aus. Je besser die Dämmung des Hauses, desto weniger Stunden wird geheizt oder gekühlt. Die zwei Temperaturen sind optional und brauchen einen Raumsensor.",
+            "data": {
+              "insulation": "Dämmung des Hauses",
+              "always_heat_below": "Immer heizen unter",
+              "always_cool_above": "Immer kühlen über"
+            }
+          },
+          "operating_mode": {
+            "name": "Betriebsart nach Wetter",
+            "description": "Wählt jede Nacht die Betriebsart Heizen oder Kühlen anhand der Wettervorhersage. Werden beide Grenzen erreicht, hat Heizen Vorrang.",
+            "data": {
+              "cool_above": "Kühlen bei Tagesmaximum über",
+              "heat_below": "Heizen bei Tagesminimum unter"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_price_list": "Der Preissensor hat keine Preisliste. Wähle einen Sensor der Custom-Integration Nord Pool, mit den Preisen von heute und morgen.",
+      "no_daily_forecast": "Die Wetterquelle liefert jetzt keine Höchst- und Tiefsttemperatur pro Tag. Wähle eine andere oder versuche es später erneut.",
+      "minimum_not_lower": "Die minimale Warmwassertemperatur muss niedriger sein als die normale.",
+      "limit_needs_room_sensor": "Immer heizen unter und Immer kühlen über brauchen einen Raumsensor. Wähle ihn unter Thermostat."
+    }
+  },
+  "selector": {
+    "insulation": {
+      "options": {
+        "very_poor": "Sehr schlecht",
+        "poor": "Schlecht",
+        "normal": "Normal",
+        "good": "Gut",
+        "very_good": "Sehr gut"
+      }
+    },
+    "smart_control_description": {
+      "options": {
+        "value": "Steuere die Wärmepumpe nach Strompreis und Wetter. Schalte die Funktionen danach auf der Geräteseite ein."
+      }
+    },
+    "thermostat_description": {
+      "options": {
+        "value": "Nutze Home Assistant als Thermostat der Wärmepumpe. BMS remote control muss im Installateurmenü der Wärmepumpe eingeschaltet sein."
       }
     }
   }

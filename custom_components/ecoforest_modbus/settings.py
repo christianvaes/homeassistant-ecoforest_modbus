@@ -9,7 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .const import DOMAIN
+from .const import COOLING_BY_PRICE, DOMAIN, MODE_BY_WEATHER
 from .ecoforest import Layout
 
 
@@ -36,6 +36,8 @@ LAYOUT_ENTITIES: Mapping[str, tuple[Platform, Callable[[Layout], bool]]] = (
             "heating_fixed_supply": (Platform.NUMBER, _fixed_temperature),
             "cooling_fixed_supply": (Platform.NUMBER, _cooling),
             "cooling": (Platform.SWITCH, _cooling),
+            COOLING_BY_PRICE: (Platform.SWITCH, _cooling),
+            MODE_BY_WEATHER: (Platform.SWITCH, _cooling),
         }
     )
 )

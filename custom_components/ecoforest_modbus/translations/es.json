@@ -147,16 +147,16 @@
       "message": "El termostato no se puede encender ahora. La bomba de calor está en modo verano y no está configurada para enfriar, o la temporada es desconocida."
     },
     "closing": {
-      "message": "La integración se está deteniendo o reiniciando, por lo que el ajuste no se cambió. Inténtelo de nuevo en un momento."
+      "message": "La integración se está deteniendo o reiniciando, por lo que el ajuste no se cambió. Inténtalo de nuevo en un momento."
     },
     "curve_point_unknown": {
-      "message": "Otro punto de la curva de calefacción tiene un valor fuera del rango conocido, por lo que no se puede comprobar la curva. Cámbielo en la propia bomba de calor."
+      "message": "Otro punto de la curva de calefacción tiene un valor fuera del rango conocido, por lo que no se puede comprobar la curva. Cámbialo en la propia bomba de calor."
     },
     "external_below_range": {
-      "message": "El punto exterior ({external} °C) debe ser más bajo que el punto de corte ({range} °C)."
+      "message": "Heating curve external point ({external} °C) debe ser más bajo que Heating curve range point ({range} °C)."
     },
     "highest_above_range": {
-      "message": "El punto más alto ({highest} °C) no puede ser más bajo que el punto de corte ({range} °C)."
+      "message": "Heating curve highest point ({highest} °C) no puede ser más bajo que Heating curve range point ({range} °C)."
     },
     "hot_water_out_of_range": {
       "message": "La temperatura del agua caliente debe estar entre {min} y {max} °C."
@@ -171,7 +171,7 @@
       "message": "Este ajuste debe estar entre {min} y {max} °C."
     },
     "setting_unknown": {
-      "message": "La bomba de calor tiene para este ajuste un valor fuera del rango conocido, por lo que no se cambia. Cámbielo en la propia bomba de calor."
+      "message": "La bomba de calor tiene para este ajuste un valor fuera del rango conocido, por lo que no se cambia. Cámbialo en la propia bomba de calor."
     },
     "write_failed": {
       "message": "La bomba de calor no responde, así que el ajuste no se cambió."
@@ -180,7 +180,7 @@
       "message": "La bomba de calor rechazó este valor, por lo que el ajuste no se cambió."
     },
     "write_unconfirmed": {
-      "message": "La bomba de calor no confirmó el nuevo valor. Es posible que el ajuste haya cambiado, compruébelo antes de volver a intentarlo."
+      "message": "La bomba de calor no confirmó el nuevo valor. Es posible que el ajuste haya cambiado, compruébalo antes de volver a intentarlo."
     }
   },
   "issues": {
@@ -192,16 +192,75 @@
   "options": {
     "step": {
       "init": {
+        "title": "Ajustes",
         "data": {
-          "room_correction": "Corrección",
-          "room_sensor": "Sensor de ambiente"
+          "thermostat_title": "Termostato",
+          "room_sensor": "Sensor de ambiente",
+          "room_correction": "Corrección del sensor de ambiente",
+          "smart_control_title": "Control inteligente",
+          "price_sensor": "Sensor de precios",
+          "weather": "Fuente meteorológica"
         },
         "data_description": {
-          "room_correction": "Se suma al valor del sensor de ambiente, para un sensor que mide demasiado alto o bajo.",
-          "room_sensor": "Un sensor de temperatura en la habitación. Debe dar una medida al menos una vez por hora."
+          "room_sensor": "Un sensor de temperatura que mide la temperatura ambiente.",
+          "price_sensor": "Un sensor de la integración personalizada Nord Pool. Para el agua caliente, y junto con una fuente meteorológica para calefacción y refrigeración.",
+          "weather": "Una fuente meteorológica con una previsión por día. Para cambiar de modo, y junto con un sensor de precios para calefacción y refrigeración."
         },
-        "description": "Elige un sensor de ambiente para tener un termostato que pide calor o frío a la bomba de calor. Déjalo vacío si no quieres termostato. El termostato necesita BMS remote control en el menú de instalador de la bomba de calor.",
-        "title": "Termostato"
+        "sections": {
+          "hot_water": {
+            "name": "Agua caliente según el precio",
+            "description": "Calienta el agua solo en el número elegido de horas más baratas por día. En las demás horas se queda a la temperatura mínima.",
+            "data": {
+              "cheapest_hours": "Número de horas más baratas por día",
+              "normal_temperature": "Temperatura normal del agua caliente",
+              "minimum_temperature": "Temperatura mínima del agua caliente"
+            }
+          },
+          "heating_cooling": {
+            "name": "Calefacción y refrigeración según el precio",
+            "description": "Apaga la calefacción y la refrigeración en las horas más caras. Cuanto mejor es el aislamiento de la casa, menos horas se calienta o se refrigera. Las dos temperaturas son opcionales y necesitan un sensor de ambiente.",
+            "data": {
+              "insulation": "Aislamiento de la casa",
+              "always_heat_below": "Calentar siempre por debajo de",
+              "always_cool_above": "Refrigerar siempre por encima de"
+            }
+          },
+          "operating_mode": {
+            "name": "Modo según el tiempo",
+            "description": "Elige cada noche el modo calefacción o refrigeración según la previsión del tiempo. Si se cumplen los dos límites, gana la calefacción.",
+            "data": {
+              "cool_above": "Refrigerar con máxima del día superior a",
+              "heat_below": "Calentar con mínima del día inferior a"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_price_list": "El sensor de precios no tiene una lista de precios. Elige un sensor de la integración personalizada Nord Pool, con los precios de hoy y de mañana.",
+      "no_daily_forecast": "La fuente meteorológica no da ahora la temperatura máxima y mínima de cada día. Elige otra o inténtalo más tarde.",
+      "minimum_not_lower": "La temperatura mínima del agua caliente debe ser más baja que la normal.",
+      "limit_needs_room_sensor": "Calentar siempre por debajo de y Refrigerar siempre por encima de necesitan un sensor de ambiente. Elígelo en Termostato."
+    }
+  },
+  "selector": {
+    "insulation": {
+      "options": {
+        "very_poor": "Muy malo",
+        "poor": "Malo",
+        "normal": "Normal",
+        "good": "Bueno",
+        "very_good": "Muy bueno"
+      }
+    },
+    "smart_control_description": {
+      "options": {
+        "value": "Controla la bomba de calor según el precio de la electricidad y el tiempo. Después, activa las funciones en la página del dispositivo."
+      }
+    },
+    "thermostat_description": {
+      "options": {
+        "value": "Usa Home Assistant como termostato de la bomba de calor. BMS remote control debe estar activado en el menú de instalador de la bomba de calor."
       }
     }
   }

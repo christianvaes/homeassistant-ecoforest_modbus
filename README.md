@@ -18,6 +18,8 @@ locally over Modbus.
   cooling on or off, and choose heating, cooling or auto mode.
 - **Thermostat**: use Home Assistant as the thermostat for your heat pump, with
   a room sensor of your choice.
+- **Smart control**: heat, cool and make hot water in the cheapest hours of the
+  day, and switch between heating and cooling by the weather.
 - **Temperatures**: follow the outdoor, supply, return, hot water and brine
   temperatures, and the heating pressure.
 - **Status**: see whether the heat pump is heating, making hot water, cooling or
@@ -152,8 +154,8 @@ The thermostat appears once you choose a room sensor. To set it up:
 1. On the display of the heat pump, go to *Installer menu → Configuration →
    Remote Control → BUS Control → BMS remote control* and turn it on.
 2. In Home Assistant, go to *Settings → Devices & services → Ecoforest
-   Modbus → Configure* and choose a room sensor that reports at least once an
-   hour. If it reads too high or too low, fill in a correction.
+   Modbus → Configure* and choose a room sensor under *Thermostat*. It must report
+   at least once an hour. If it reads too high or too low, fill in a correction.
 3. Open the thermostat on the device page, turn it on and choose a temperature.
    The heat pump can take a few minutes to start.
 
@@ -167,6 +169,56 @@ Good to know:
   2 hours.
 - The thermostat heats in winter and cools in summer, if your heat pump can cool.
   There is one temperature for both.
+
+## Smart control
+
+With smart control the heat pump heats, cools and makes hot water in the cheapest
+hours of the day. You can set when your home is too cold or too warm, so that
+comfort goes before the price.
+
+| Switch | What it does |
+|---|---|
+| Hot water by price | Heats the tank in the cheapest hours of the day. In the other hours it only keeps the minimum temperature |
+| Heating by price | Turns *Heating* off in the most expensive hours. The colder the day, the fewer hours it is off |
+| Cooling by price | Turns *Cooling* off in the most expensive hours. The warmer the day, the fewer hours it is off. Only when the heat pump can cool |
+| Operating mode by weather | Chooses heat or cool every night from the maximum and minimum temperature in the forecast for the new day. If both limits are passed, it chooses heat. Only when the heat pump can cool |
+
+To set it up:
+
+1. Go to *Settings → Devices & services → Ecoforest Modbus → Configure*.
+2. For *Price sensor*, choose a sensor of the custom Nord Pool integration, which has
+   the prices of today and tomorrow. For *Weather source*, choose one with a daily
+   forecast. Heating and cooling by price need both.
+3. The functions appear below. Open the ones you want to change. For *Home
+   insulation*, choose a lower step if your home gets too cold or too warm.
+4. Turn on the switches under *Configuration* on the device page. If another app or
+   automation controls the same thing, turn that off first.
+
+*Always heat below* and *Always cool above* are the temperatures at which comfort
+goes before the price, once the room has been too cold or too warm for half an hour.
+They need a room sensor. The thermostat itself can stay off.
+
+The switches have today's schedule as the attribute `schedule`, for example
+`0-8, 13-14, 22-24`. It tells when the heat pump may run, not when it runs. The
+attribute `blocks` has the same hours as data for a chart, and those of tomorrow
+once the prices are known. Heating has a schedule only in winter and cooling only
+in summer, as shown by *Season*.
+
+Good to know:
+
+- Quarter-hour prices are averaged per hour, so the heat pump does not start too
+  often.
+- If you change a setting yourself, it stays until the next block of the schedule.
+  To keep heating off, turn off *Heating by price* first.
+- If Home Assistant crashes in an expensive hour, heating or cooling stays off
+  until it is back. When it restarts normally, heating or cooling is turned on
+  first.
+- Without prices, or without a weather forecast for more than three days, heating
+  and cooling stay on.
+- With a low minimum temperature for hot water, keep the legionella program of the
+  heat pump on.
+- Turn off *Hot water by price* before you remove the price sensor. Otherwise the
+  tank keeps the last temperature.
 
 ## Energy dashboard
 
@@ -200,8 +252,8 @@ It contains no IP address.
 ## Removing the integration
 
 Delete it under *Settings → Devices & services*. The heat pump keeps its
-current settings. If you used the thermostat, turn it off first, and turn
-*BMS remote control* off again on the heat pump.
+current settings. If you used the thermostat or smart control, turn them off first.
+For the thermostat, also turn *BMS remote control* off again on the heat pump.
 
 ## Support the project
 

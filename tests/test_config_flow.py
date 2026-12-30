@@ -11,10 +11,16 @@ from modbus_connection import ModbusTimeoutError
 from modbus_connection.mock import MockModbusUnit
 import pytest
 
-from homeassistant.config_entries import SOURCE_USER
-from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.config_entries import SOURCE_USER, ConfigFlowResult
+from homeassistant.core import (
+    HomeAssistant,
+    ServiceCall,
+    ServiceResponse,
+    SupportsResponse,
+)
+from homeassistant.data_entry_flow import FlowResultType, section
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ecoforest_modbus.const import (
@@ -24,7 +30,7 @@ from custom_components.ecoforest_modbus.const import (
     DOMAIN,
 )
 
-from .conftest import ENTRY_DATA, HOST, USER_INPUT, setup_entry
+from .conftest import ENTRY_DATA, HOST, USER_INPUT
 
 TEMPORARY_UNIT = (
     "custom_components.ecoforest_modbus.config_flow.async_get_temporary_unit"
@@ -253,45 +259,178 @@ async def test_reconfigure_refuses_the_address_of_another_entry(
     assert loaded_entry.data == ENTRY_DATA
 
 
-async def test_options_choose_a_room_sensor_and_reload(
-    hass: HomeAssistant, heat_pump: MockModbusUnit, mock_config_entry: MockConfigEntry
-) -> None:
-    hass.states.async_set("sensor.room", "20.0", {"unit_of_measurement": "°C"})
-    await setup_entry(hass, mock_config_entry)
-    assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is None
+ROOM = {CONF_ROOM_SENSOR: "sensor.room", CONF_ROOM_CORRECTION: -1.4}
+SMART: dict[str, Any] = {
+    "price_sensor": "sensor.prices",
+    "weather": "weather.home",
+    "hot_water": {
+        "cheapest_hours": 4,
+        "normal_temperature": 55,
+        "minimum_temperature": 40,
+    },
+    "heating_cooling": {"insulation": "good", "always_heat_below": 19.5},
+    "operating_mode": {"cool_above": 24, "heat_below": 12},
+}
+SOURCES = {key: SMART[key] for key in ("price_sensor", "weather")}
+STORED = {
+    **SOURCES,
+    **SMART["hot_water"],
+    **SMART["heating_cooling"],
+    **SMART["operating_mode"],
+}
 
-    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+
+@pytest.fixture
+def sources(hass: HomeAssistant) -> None:
+    """A price sensor and a weather source."""
+
+    async def get_forecasts(call: ServiceCall) -> ServiceResponse:
+        day = {"datetime": "2026-12-29T12:00:00+01:00", "temperature": 8, "templow": 2}
+        if call.data["entity_id"] != ["weather.home"]:
+            del day["templow"]
+        return {call.data["entity_id"][0]: {"forecast": [day]}}
+
+    hass.services.async_register(
+        "weather",
+        "get_forecasts",
+        get_forecasts,
+        schema=cv.make_entity_service_schema({"type": str}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    prices = {"raw_today": [], "raw_tomorrow": []}
+    hass.states.async_set("sensor.prices", "0.2", prices)
+    hass.states.async_set("sensor.other", "0.2")
+    hass.states.async_set("sensor.room", "20.0", {"unit_of_measurement": "°C"})
+
+
+async def _submit(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    thermostat: dict[str, Any],
+    smart: dict[str, Any],
+) -> ConfigFlowResult:
+    result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "init"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        {CONF_ROOM_SENSOR: "sensor.room", CONF_ROOM_CORRECTION: -1.4},
+        {**thermostat, **smart},
     )
     await hass.async_block_till_done()
+    return result
+
+
+def _filled_in(fields: Any) -> dict[str, Any]:
+    """Return the values that are filled in on the form, also in its sections."""
+    return {
+        str(key): _filled_in(value.schema)
+        if isinstance(value, section)
+        else key.description["suggested_value"]
+        for key, value in fields.schema.items()
+        if isinstance(value, section) or key.description
+    }
+
+
+async def test_options_choose_and_remove_a_room_sensor(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    hass.states.async_set("sensor.room", "20.0", {"unit_of_measurement": "°C"})
+    assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is None
+
+    result = await _submit(hass, loaded_entry, ROOM, {})
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert mock_config_entry.options == {
-        CONF_ROOM_SENSOR: "sensor.room",
-        CONF_ROOM_CORRECTION: -1.4,
-    }
+    assert loaded_entry.options == {**ROOM, "smart_control": {}}
     assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is not None
 
+    await _submit(hass, loaded_entry, {}, {})
 
-async def test_options_without_a_sensor_leave_it_out(
-    hass: HomeAssistant, heat_pump: MockModbusUnit
+    assert CONF_ROOM_SENSOR not in loaded_entry.options
+    assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is None
+
+
+@pytest.mark.usefixtures("sources")
+async def test_options_show_what_is_stored(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="Ecoforest ecoGEO",
-        data=ENTRY_DATA,
-        options={CONF_ROOM_SENSOR: "sensor.room"},
-    )
-    await setup_entry(hass, entry)
-
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(result["flow_id"], {})
-    await hass.async_block_till_done()
+    result = await _submit(hass, loaded_entry, ROOM, SMART)
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_ROOM_CORRECTION: 0}
-    assert hass.states.get("climate.ecoforest_ecogeo_thermostat") is None
+    assert loaded_entry.options == {**ROOM, "smart_control": STORED}
+
+    result = await hass.config_entries.options.async_init(loaded_entry.entry_id)
+    assert _filled_in(result["data_schema"]) == {**ROOM, **SMART}
+
+
+@pytest.mark.usefixtures("sources")
+@pytest.mark.parametrize(
+    ("source", "function"),
+    [("price_sensor", "hot_water"), ("weather", "operating_mode")],
+)
+async def test_clearing_a_source_removes_its_functions(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, source: str, function: str
+) -> None:
+    await _submit(hass, loaded_entry, ROOM, SMART)
+    smart = {key: SMART[key] for key in SMART if key == source or key not in SOURCES}
+
+    await _submit(hass, loaded_entry, ROOM, smart)
+
+    assert loaded_entry.options["smart_control"] == {
+        source: SMART[source],
+        **SMART[function],
+    }
+
+
+@pytest.mark.usefixtures("sources")
+async def test_a_source_that_is_away_does_not_block_other_changes(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    await _submit(hass, loaded_entry, ROOM, SMART)
+    hass.states.async_remove("sensor.prices")
+    hass.services.async_remove("weather", "get_forecasts")
+
+    room = {**ROOM, CONF_ROOM_CORRECTION: 0.5}
+    result = await _submit(hass, loaded_entry, room, SMART)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.usefixtures("sources")
+@pytest.mark.parametrize(
+    ("room", "change", "error"),
+    [
+        (
+            ROOM,
+            {"hot_water": {**SMART["hot_water"], "minimum_temperature": 55}},
+            "minimum_not_lower",
+        ),
+        ({}, {}, "limit_needs_room_sensor"),
+        (ROOM, {"price_sensor": "sensor.other"}, "no_price_list"),
+        (ROOM, {"weather": "weather.no_low"}, "no_daily_forecast"),
+    ],
+)
+async def test_options_tell_what_is_wrong(
+    hass: HomeAssistant,
+    loaded_entry: MockConfigEntry,
+    room: dict[str, Any],
+    change: dict[str, Any],
+    error: str,
+) -> None:
+    result = await _submit(hass, loaded_entry, room, {**SMART, **change})
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+    assert loaded_entry.options == {}
+    assert _filled_in(result["data_schema"]) == {**room, **SMART, **change}
+
+
+@pytest.mark.usefixtures("sources")
+async def test_options_can_be_cleared_all_at_once(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    await _submit(hass, loaded_entry, ROOM, SMART)
+
+    cleared = {key: SMART[key] for key in SMART if key not in SOURCES}
+    result = await _submit(hass, loaded_entry, {}, cleared)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert loaded_entry.options == {"smart_control": {}}

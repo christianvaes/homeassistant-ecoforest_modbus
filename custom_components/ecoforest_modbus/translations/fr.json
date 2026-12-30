@@ -153,10 +153,10 @@
       "message": "Un autre point de la courbe de chauffe a une valeur hors de la plage connue, la courbe ne peut donc pas être vérifiée. Modifiez-le sur la pompe à chaleur elle-même."
     },
     "external_below_range": {
-      "message": "Le point extérieur ({external} °C) doit être plus bas que le point de non-chauffage ({range} °C)."
+      "message": "Heating curve external point ({external} °C) doit être plus bas que Heating curve range point ({range} °C)."
     },
     "highest_above_range": {
-      "message": "Le point le plus haut ({highest} °C) ne peut pas être plus bas que le point de non-chauffage ({range} °C)."
+      "message": "Heating curve highest point ({highest} °C) ne peut pas être plus bas que Heating curve range point ({range} °C)."
     },
     "hot_water_out_of_range": {
       "message": "La température de l'eau chaude doit être comprise entre {min} et {max} °C."
@@ -192,16 +192,75 @@
   "options": {
     "step": {
       "init": {
+        "title": "Réglages",
         "data": {
-          "room_correction": "Correction",
-          "room_sensor": "Sonde d'ambiance"
+          "thermostat_title": "Thermostat",
+          "room_sensor": "Sonde d'ambiance",
+          "room_correction": "Correction de la sonde d'ambiance",
+          "smart_control_title": "Pilotage intelligent",
+          "price_sensor": "Capteur de prix",
+          "weather": "Source météo"
         },
         "data_description": {
-          "room_correction": "Ajoutée à la valeur de la sonde d'ambiance, pour une sonde qui mesure trop haut ou trop bas.",
-          "room_sensor": "Une sonde de température dans la pièce. Elle doit envoyer une mesure au moins une fois par heure."
+          "room_sensor": "Un capteur de température qui mesure la température ambiante.",
+          "price_sensor": "Un capteur de l'intégration personnalisée Nord Pool. Pour l'eau chaude, et avec une source météo pour le chauffage et le refroidissement.",
+          "weather": "Une source météo avec une prévision par jour. Pour changer de mode, et avec un capteur de prix pour le chauffage et le refroidissement."
         },
-        "description": "Choisissez une sonde d'ambiance pour obtenir un thermostat qui demande du chauffage ou du rafraîchissement à la pompe à chaleur. Laissez vide pour aucun thermostat. Le thermostat a besoin de BMS remote control dans le menu installateur de la pompe à chaleur.",
-        "title": "Thermostat"
+        "sections": {
+          "hot_water": {
+            "name": "Eau chaude selon le prix",
+            "description": "Chauffe l'eau seulement pendant le nombre choisi d'heures les moins chères par jour. Pendant les autres heures, elle reste à la température minimale.",
+            "data": {
+              "cheapest_hours": "Nombre d'heures les moins chères par jour",
+              "normal_temperature": "Température normale de l'eau chaude",
+              "minimum_temperature": "Température minimale de l'eau chaude"
+            }
+          },
+          "heating_cooling": {
+            "name": "Chauffage et refroidissement selon le prix",
+            "description": "Coupe le chauffage et le refroidissement pendant les heures les plus chères. Meilleure est l'isolation de la maison, moins il y a d'heures de chauffage ou de refroidissement. Les deux températures sont facultatives et nécessitent une sonde d'ambiance.",
+            "data": {
+              "insulation": "Isolation de la maison",
+              "always_heat_below": "Toujours chauffer en dessous de",
+              "always_cool_above": "Toujours refroidir au-dessus de"
+            }
+          },
+          "operating_mode": {
+            "name": "Mode selon la météo",
+            "description": "Choisit chaque nuit le mode chauffage ou refroidissement selon les prévisions météo. Si les deux limites sont atteintes, le chauffage l'emporte.",
+            "data": {
+              "cool_above": "Refroidir si le maximum du jour dépasse",
+              "heat_below": "Chauffer si le minimum du jour est sous"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_price_list": "Le capteur de prix n'a pas de liste de prix. Choisissez un capteur de l'intégration personnalisée Nord Pool, avec les prix d'aujourd'hui et de demain.",
+      "no_daily_forecast": "La source météo ne donne pas maintenant de température maximale et minimale par jour. Choisissez-en une autre ou réessayez plus tard.",
+      "minimum_not_lower": "La température minimale de l'eau chaude doit être plus basse que la température normale.",
+      "limit_needs_room_sensor": "Toujours chauffer en dessous de et Toujours refroidir au-dessus de ont besoin d'une sonde d'ambiance. Choisissez-la sous Thermostat."
+    }
+  },
+  "selector": {
+    "insulation": {
+      "options": {
+        "very_poor": "Très mauvaise",
+        "poor": "Mauvaise",
+        "normal": "Normale",
+        "good": "Bonne",
+        "very_good": "Très bonne"
+      }
+    },
+    "smart_control_description": {
+      "options": {
+        "value": "Pilotez la pompe à chaleur selon le prix de l'électricité et la météo. Activez ensuite les fonctions sur la page de l'appareil."
+      }
+    },
+    "thermostat_description": {
+      "options": {
+        "value": "Utilisez Home Assistant comme thermostat de la pompe à chaleur. BMS remote control doit être activé dans le menu installateur de la pompe à chaleur."
       }
     }
   }

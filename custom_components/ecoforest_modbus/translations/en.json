@@ -50,7 +50,7 @@
             },
             "data_description": {
               "port": "The TCP port set on the gateway.",
-              "room_sensor": "Only when you want to use Home Assistant as the thermostat for the heat pump. You can also choose it later.",
+              "room_sensor": "Only when you want to use Home Assistant as the thermostat of the heat pump. You can also choose it later.",
               "unit_id": "The address in the BMS menu of the heat pump."
             },
             "name": "Advanced"
@@ -237,6 +237,18 @@
       },
       "heating": {
         "name": "Heating"
+      },
+      "hot_water_by_price": {
+        "name": "Hot water by price"
+      },
+      "heating_by_price": {
+        "name": "Heating by price"
+      },
+      "cooling_by_price": {
+        "name": "Cooling by price"
+      },
+      "operating_mode_by_weather": {
+        "name": "Operating mode by weather"
       }
     },
     "water_heater": {
@@ -263,10 +275,10 @@
       "message": "Another point of the heating curve holds a value outside the known range, so the curve cannot be checked. Change it on the heat pump itself."
     },
     "external_below_range": {
-      "message": "The external point ({external} °C) must be lower than the range point ({range} °C)."
+      "message": "Heating curve external point ({external} °C) must be lower than Heating curve range point ({range} °C)."
     },
     "highest_above_range": {
-      "message": "The highest point ({highest} °C) cannot be lower than the range point ({range} °C)."
+      "message": "Heating curve highest point ({highest} °C) cannot be lower than Heating curve range point ({range} °C)."
     },
     "hot_water_out_of_range": {
       "message": "The hot water temperature must be between {min} and {max} °C."
@@ -302,16 +314,75 @@
   "options": {
     "step": {
       "init": {
+        "title": "Settings",
         "data": {
-          "room_correction": "Correction",
-          "room_sensor": "Room sensor"
+          "thermostat_title": "Thermostat",
+          "room_sensor": "Room sensor",
+          "room_correction": "Correction of the room sensor",
+          "smart_control_title": "Smart control",
+          "price_sensor": "Price sensor",
+          "weather": "Weather source"
         },
         "data_description": {
-          "room_correction": "Added to the value of the room sensor, for a sensor that reads too high or too low.",
-          "room_sensor": "A temperature sensor in the room. It must report at least once an hour."
+          "room_sensor": "A temperature sensor that measures the room temperature.",
+          "price_sensor": "A sensor of the custom Nord Pool integration. For hot water, and together with a weather source for heating and cooling.",
+          "weather": "A weather source with a forecast per day. For changing the mode, and together with a price sensor for heating and cooling."
         },
-        "description": "Choose a room sensor to get a thermostat that asks the heat pump for heat or cooling. Leave it empty for no thermostat. The thermostat needs BMS remote control on in the installer menu of the heat pump.",
-        "title": "Thermostat"
+        "sections": {
+          "hot_water": {
+            "name": "Hot water by price",
+            "description": "Heats the water only in the chosen number of cheapest hours per day. In the other hours it stays at the minimum temperature.",
+            "data": {
+              "cheapest_hours": "Number of cheapest hours per day",
+              "normal_temperature": "Normal hot water temperature",
+              "minimum_temperature": "Minimum hot water temperature"
+            }
+          },
+          "heating_cooling": {
+            "name": "Heating and cooling by price",
+            "description": "Turns heating and cooling off in the most expensive hours. The better the insulation of the home, the fewer hours it heats or cools. The two temperatures are optional and need a room sensor.",
+            "data": {
+              "insulation": "Home insulation",
+              "always_heat_below": "Always heat below",
+              "always_cool_above": "Always cool above"
+            }
+          },
+          "operating_mode": {
+            "name": "Operating mode by weather",
+            "description": "Chooses heat or cool mode every night based on the weather forecast. If both limits are passed, heat wins.",
+            "data": {
+              "cool_above": "Cool when the daily maximum is above",
+              "heat_below": "Heat when the daily minimum is below"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_price_list": "The price sensor has no list of prices. Choose a sensor of the custom Nord Pool integration, with the prices of today and tomorrow.",
+      "no_daily_forecast": "The weather source gives no maximum and minimum temperature per day now. Choose another one, or try again later.",
+      "minimum_not_lower": "The minimum hot water temperature must be lower than the normal one.",
+      "limit_needs_room_sensor": "Always heat below and Always cool above need a room sensor. Choose one under Thermostat."
+    }
+  },
+  "selector": {
+    "insulation": {
+      "options": {
+        "very_poor": "Very poor",
+        "poor": "Poor",
+        "normal": "Normal",
+        "good": "Good",
+        "very_good": "Very good"
+      }
+    },
+    "smart_control_description": {
+      "options": {
+        "value": "Control the heat pump based on the electricity price and the weather. Then turn on the functions on the device page."
+      }
+    },
+    "thermostat_description": {
+      "options": {
+        "value": "Use Home Assistant as the thermostat of the heat pump. BMS remote control must be on in the installer menu of the heat pump."
       }
     }
   }

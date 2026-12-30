@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import Event, HomeAssistant, callback
@@ -10,15 +12,28 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_entity_registry_updated_event
 
 from .const import (
+    CONF_PRICE_SENSOR,
     CONF_ROOM_SENSOR,
+    CONF_SMART_CONTROL,
     CONF_UNIT_ID,
+    CONF_WEATHER,
+    COOLING_BY_PRICE,
     DATA_DEMAND_WRITTEN,
     DOMAIN,
+    HEATING_BY_PRICE,
+    HOT_WATER_BY_PRICE,
+    MODE_BY_WEATHER,
     THERMOSTAT_KEY,
 )
 from .coordinator import EcoforestConfigEntry, EcoforestCoordinator
 from .ecoforest import modbus_params
 from .settings import unique_id
+from .smart_control import (
+    SmartControl,
+    async_remove_stored,
+    async_turn_on_what_was_left_off,
+    smart_functions,
+)
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -50,7 +65,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) ->
         # The thermostat could not end its demand when it went away, and
         # without a thermostat nothing else would.
         await coordinator.async_end_demand()
-    _follow_room_sensor(hass, entry)
+    await async_turn_on_what_was_left_off(coordinator)
+    _remove_unused_functions(hass, entry)
+    if smart_functions(entry.options):
+        coordinator.smart_control = SmartControl(hass, entry)
+        entry.async_on_unload(await coordinator.smart_control.async_start())
+    _follow_chosen_entities(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
 
@@ -60,9 +80,20 @@ async def async_unload_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) -
     await entry.runtime_data.async_close()
 
 
-def _follow_room_sensor(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
-    """Keep the thermostat on its room sensor when that gets a new entity id."""
-    if not (sensor := entry.options.get(CONF_ROOM_SENSOR)):
+def _follow_chosen_entities(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
+    """Keep using a sensor or weather source when it gets a new entity id."""
+    options = entry.options
+    smart = options.get(CONF_SMART_CONTROL, {})
+    chosen = [
+        entity_id
+        for entity_id in (
+            options.get(CONF_ROOM_SENSOR),
+            smart.get(CONF_PRICE_SENSOR),
+            smart.get(CONF_WEATHER),
+        )
+        if entity_id
+    ]
+    if not chosen:
         return
 
     @callback
@@ -70,14 +101,44 @@ def _follow_room_sensor(hass: HomeAssistant, entry: EcoforestConfigEntry) -> Non
         data = event.data
         if data["action"] != "update" or "entity_id" not in data["changes"]:
             return
-        hass.config_entries.async_update_entry(
-            entry, options={**entry.options, CONF_ROOM_SENSOR: data["entity_id"]}
-        )
+        old, new = data["changes"]["entity_id"], data["entity_id"]
+
+        def follow(values: dict[str, Any]) -> dict[str, Any]:
+            return {
+                key: new if value == old else value for key, value in values.items()
+            }
+
+        options = follow(dict(entry.options))
+        if CONF_SMART_CONTROL in options:
+            options[CONF_SMART_CONTROL] = follow(options[CONF_SMART_CONTROL])
+        hass.config_entries.async_update_entry(entry, options=options)
         hass.config_entries.async_schedule_reload(entry.entry_id)
 
     entry.async_on_unload(
-        async_track_entity_registry_updated_event(hass, sensor, renamed)
+        async_track_entity_registry_updated_event(hass, chosen, renamed)
     )
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
+    """Forget what smart control stored."""
+    await async_remove_stored(hass, entry.entry_id)
+
+
+def _remove_unused_functions(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
+    """Remove the switch of a function that is no longer filled in."""
+    registry = er.async_get(hass)
+    used = smart_functions(entry.options)
+    for key in (
+        HOT_WATER_BY_PRICE,
+        HEATING_BY_PRICE,
+        COOLING_BY_PRICE,
+        MODE_BY_WEATHER,
+    ):
+        entity_id = registry.async_get_entity_id(
+            Platform.SWITCH, DOMAIN, unique_id(entry.entry_id, key)
+        )
+        if entity_id is not None and key not in used:
+            registry.async_remove(entity_id)
 
 
 def _has_thermostat(hass: HomeAssistant, entry: EcoforestConfigEntry) -> bool:

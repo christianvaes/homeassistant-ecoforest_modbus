@@ -14,7 +14,7 @@ TRANSLATIONS = (
 )
 # Entity names stay English in every language, so entity ids stay English.
 # States are translated.
-TRANSLATED_SECTIONS = ("config", "exceptions")
+TRANSLATED_SECTIONS = ("config", "exceptions", "options", "selector")
 LANGUAGES = sorted(path.stem for path in TRANSLATIONS.glob("*.json"))
 
 

@@ -50,7 +50,7 @@
             },
             "data_description": {
               "port": "De TCP-poort die op de gateway is ingesteld.",
-              "room_sensor": "Alleen als je Home Assistant als thermostaat voor de warmtepomp wilt gebruiken. Je kunt hem ook later kiezen.",
+              "room_sensor": "Alleen als je Home Assistant als thermostaat van de warmtepomp wilt gebruiken. Je kunt hem ook later kiezen.",
               "unit_id": "Het adres in het BMS-menu van de warmtepomp."
             },
             "name": "Geavanceerd"
@@ -153,10 +153,10 @@
       "message": "Een ander punt van de stooklijn heeft een waarde buiten het bekende bereik, dus de stooklijn kan niet worden gecontroleerd. Wijzig het op de warmtepomp zelf."
     },
     "external_below_range": {
-      "message": "Het buitenpunt ({external} °C) moet lager zijn dan het stookgrenspunt ({range} °C)."
+      "message": "Heating curve external point ({external} °C) moet lager zijn dan Heating curve range point ({range} °C)."
     },
     "highest_above_range": {
-      "message": "Het hoogste punt ({highest} °C) mag niet lager zijn dan het stookgrenspunt ({range} °C)."
+      "message": "Heating curve highest point ({highest} °C) mag niet lager zijn dan Heating curve range point ({range} °C)."
     },
     "hot_water_out_of_range": {
       "message": "De warmwatertemperatuur moet tussen {min} en {max} °C liggen."
@@ -174,7 +174,7 @@
       "message": "De warmtepomp heeft voor deze instelling een waarde buiten het bekende bereik, dus die wordt niet gewijzigd. Wijzig hem op de warmtepomp zelf."
     },
     "write_failed": {
-      "message": "De warmtepomp antwoordt niet, dus de instelling is niet veranderd."
+      "message": "De warmtepomp antwoordt niet, dus de instelling is niet gewijzigd."
     },
     "write_refused": {
       "message": "De warmtepomp weigerde deze waarde, dus de instelling is niet gewijzigd."
@@ -192,16 +192,75 @@
   "options": {
     "step": {
       "init": {
+        "title": "Instellingen",
         "data": {
-          "room_correction": "Correctie",
-          "room_sensor": "Kamersensor"
+          "thermostat_title": "Thermostaat",
+          "room_sensor": "Kamersensor",
+          "room_correction": "Correctie van de kamersensor",
+          "smart_control_title": "Slimme sturing",
+          "price_sensor": "Prijssensor",
+          "weather": "Weerbron"
         },
         "data_description": {
-          "room_correction": "Wordt bij de waarde van de kamersensor opgeteld, voor een sensor die te hoog of te laag meet.",
-          "room_sensor": "Een temperatuursensor in de kamer. Hij moet minstens elk uur een meting geven."
+          "room_sensor": "Een temperatuursensor die de kamertemperatuur meet.",
+          "price_sensor": "Een sensor van de custom Nord Pool-integratie. Voor warm water, en samen met een weerbron voor verwarmen en koelen.",
+          "weather": "Een weerbron met een verwachting per dag. Voor het wisselen van modus, en samen met een prijssensor voor verwarmen en koelen."
         },
-        "description": "Kies een kamersensor voor een thermostaat die de warmtepomp om warmte of koeling vraagt. Laat leeg voor geen thermostaat. De thermostaat heeft BMS remote control nodig in het installateursmenu van de warmtepomp.",
-        "title": "Thermostaat"
+        "sections": {
+          "hot_water": {
+            "name": "Warm water op prijs",
+            "description": "Verwarmt het water alleen in het opgegeven aantal goedkoopste uren per dag. In de overige uren blijft het op de minimale temperatuur.",
+            "data": {
+              "cheapest_hours": "Aantal goedkoopste uren per dag",
+              "normal_temperature": "Normale warmwatertemperatuur",
+              "minimum_temperature": "Minimale warmwatertemperatuur"
+            }
+          },
+          "heating_cooling": {
+            "name": "Verwarmen en koelen op prijs",
+            "description": "Zet verwarmen en koelen uit in de duurste uren. Hoe beter de isolatie van de woning, hoe minder uren er wordt verwarmd of gekoeld. De twee temperaturen zijn optioneel en hebben een kamersensor nodig.",
+            "data": {
+              "insulation": "Isolatie woning",
+              "always_heat_below": "Altijd verwarmen onder",
+              "always_cool_above": "Altijd koelen boven"
+            }
+          },
+          "operating_mode": {
+            "name": "Modus wisselen op weer",
+            "description": "Kiest elke nacht de modus verwarmen of koelen op basis van de weersvoorspelling. Worden beide grenzen gehaald, dan wint verwarmen.",
+            "data": {
+              "cool_above": "Koelen bij dagmaximum boven",
+              "heat_below": "Verwarmen bij dagminimum onder"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "no_price_list": "De prijssensor heeft geen lijst met prijzen. Kies een sensor van de custom Nord Pool-integratie, met de prijzen van vandaag en morgen.",
+      "no_daily_forecast": "De weerbron geeft nu geen maximum- en minimumtemperatuur per dag. Kies een andere of probeer het later opnieuw.",
+      "minimum_not_lower": "De minimale warmwatertemperatuur moet lager zijn dan de normale.",
+      "limit_needs_room_sensor": "Altijd verwarmen onder en Altijd koelen boven hebben een kamersensor nodig. Kies die bij Thermostaat."
+    }
+  },
+  "selector": {
+    "insulation": {
+      "options": {
+        "very_poor": "Zeer slecht",
+        "poor": "Slecht",
+        "normal": "Normaal",
+        "good": "Goed",
+        "very_good": "Zeer goed"
+      }
+    },
+    "smart_control_description": {
+      "options": {
+        "value": "Stuur de warmtepomp op basis van de stroomprijs en het weer. Zet de functies daarna aan op de apparaatpagina."
+      }
+    },
+    "thermostat_description": {
+      "options": {
+        "value": "Gebruik Home Assistant als thermostaat van de warmtepomp. BMS remote control moet aan staan in het installateursmenu van de warmtepomp."
       }
     }
   }

@@ -1,4 +1,4 @@
-"""Heating and cooling on or off."""
+"""Heating and cooling on or off, and the functions of smart control."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from .coordinator import EcoforestConfigEntry
 from .ecoforest import COOLING_ENABLED, HEATING_ENABLED, Reading, Register
 from .entity import EcoforestEntity
 from .settings import applies
+from .smart_control import create_switches
 
 # One write at a time, so each one is read back before the next.
 PARALLEL_UPDATES = 1
@@ -45,12 +46,17 @@ async def async_setup_entry(
     entry: EcoforestConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the heating switch, and the cooling switch when it can cool."""
+    """Add the switches that apply."""
     coordinator = entry.runtime_data
     async_add_entities(
         EcoforestSwitch(coordinator, description)
         for description in (HEATING, COOLING)
         if applies(description.key, coordinator.data.layout)
+    )
+    async_add_entities(
+        switch
+        for switch in create_switches(coordinator)
+        if applies(switch.entity_description.key, coordinator.data.layout)
     )
 
 

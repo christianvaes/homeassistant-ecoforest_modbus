@@ -27,7 +27,6 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import (
     ATTR_TEMPERATURE,
-    ATTR_UNIT_OF_MEASUREMENT,
     PRECISION_TENTHS,
     UnitOfTemperature,
 )
@@ -41,10 +40,8 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.restore_state import RestoredExtraData, RestoreEntity
 from homeassistant.util import dt as dt_util
-from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
-    CONF_ROOM_CORRECTION,
     CONF_ROOM_SENSOR,
     DOMAIN,
     THERMOSTAT_KEY,
@@ -71,6 +68,7 @@ from .ecoforest import (
     encode,
 )
 from .entity import EcoforestEntity
+from .room import SENSOR_MAX_AGE, room_temperature
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,11 +91,6 @@ The same as the th-Touch. For cooling it is the other way round.
 
 DECIDE_INTERVAL = timedelta(seconds=60)
 """A decision is also made on this timer, not only on a new room value."""
-SENSOR_MAX_AGE = timedelta(hours=2)
-"""A room value older than this counts as no value.
-
-A Z-Wave sensor may only report once an hour.
-"""
 START_GRACE = SENSOR_MAX_AGE
 """How long after the start the thermostat waits for a first room value."""
 
@@ -136,9 +129,7 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
     ) -> None:
         """Use the room sensor chosen in the options of the entry."""
         super().__init__(coordinator, description)
-        options = coordinator.config_entry.options
-        self._sensor: str = options[CONF_ROOM_SENSOR]
-        self._correction: float = options.get(CONF_ROOM_CORRECTION, 0.0)
+        self._sensor: str = coordinator.config_entry.options[CONF_ROOM_SENSOR]
         self._on = False
         self._target = DEFAULT_TARGET
         self._held = Demand.NONE
@@ -308,20 +299,7 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
 
     def _room(self) -> float | None:
         """Return the room temperature in °C with the correction, if usable."""
-        state = self.hass.states.get(self._sensor)
-        if state is None:
-            return None
-        try:
-            value = float(state.state)
-        except ValueError:  # Also unavailable and unknown.
-            return None
-        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
-        if not math.isfinite(value) or unit not in TemperatureConverter.VALID_UNITS:
-            return None
-        if dt_util.utcnow() - state.last_reported > SENSOR_MAX_AGE:
-            return None
-        celsius = TemperatureConverter.convert(value, unit, UnitOfTemperature.CELSIUS)
-        return celsius + self._correction
+        return room_temperature(self.hass, self.coordinator.config_entry.options)
 
     def _wanted_demand(self) -> Demand | None:
         """Decide the demand, ``None`` while it is too early to decide."""

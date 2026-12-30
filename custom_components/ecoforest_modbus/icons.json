@@ -131,6 +131,18 @@
         "state": {
           "off": "mdi:radiator-off"
         }
+      },
+      "hot_water_by_price": {
+        "default": "mdi:cash-clock"
+      },
+      "heating_by_price": {
+        "default": "mdi:cash-clock"
+      },
+      "cooling_by_price": {
+        "default": "mdi:cash-clock"
+      },
+      "operating_mode_by_weather": {
+        "default": "mdi:weather-partly-cloudy"
       }
     }
   }
