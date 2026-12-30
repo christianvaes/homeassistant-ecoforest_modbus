@@ -172,53 +172,68 @@ Good to know:
 
 ## Smart control
 
-With smart control the heat pump heats, cools and makes hot water in the cheapest
-hours of the day. You can set when your home is too cold or too warm, so that
-comfort goes before the price.
+The heat pump can optimize heating, cooling and making hot water based on dynamic
+electricity prices. It will only heat or cool in the cheapest hours of the day, and
+chooses heating or cooling by the weather forecast. Each function has its own switch,
+and you can change the values.
 
 | Switch | What it does |
 |---|---|
-| Hot water by price | Heats the tank in the cheapest hours of the day. In the other hours it only keeps the minimum temperature |
-| Heating by price | Turns *Heating* off in the most expensive hours. The colder the day, the fewer hours it is off |
-| Cooling by price | Turns *Cooling* off in the most expensive hours. The warmer the day, the fewer hours it is off. Only when the heat pump can cool |
-| Operating mode by weather | Chooses heat or cool every night from the maximum and minimum temperature in the forecast for the new day. If both limits are passed, it chooses heat. Only when the heat pump can cool |
+| Hot water by price | Heats the tank to 58 °C in the three cheapest hours and keeps it at 45 °C the rest of the day |
+| Heating by price | Turns *Heating* off in the most expensive hours, for fewer hours when it's cold |
+| Cooling by price | Turns *Cooling* off in the most expensive hours, for fewer hours when it's hot |
+| Operating mode by weather | Chooses every night if the next day will be in heat or cool mode. Heat when the minimum is below 13 °C, otherwise cool when the maximum is above 25 °C. In between, nothing changes |
+
+You only see the last two if your heat pump can cool.
+
+The number of hours off depends on the weather and on your *Home insulation* setting.
+The temperature is the average of the lowest and highest in the forecast for that day.
+
+| Hours heating is off | Very poor | Poor | Normal | Good | Very good |
+|---|---|---|---|---|---|
+| -15 to -10 °C | 0 | 0 | 0 | 2 | 4 |
+| -10 to -5 °C | 0 | 0 | 2 | 4 | 9 |
+| -5 to 0 °C | 0 | 2 | 4 | 9 | 13 |
+| 0 to 5 °C | 2 | 4 | 9 | 13 | 17 |
+| 5 to 10 °C | 4 | 9 | 13 | 17 | 21 |
+| 10 to 15 °C | 9 | 13 | 17 | 21 | 21 |
+| 15 to 20 °C | 13 | 17 | 21 | 21 | 22 |
+
+| Hours cooling is off | Very poor | Poor | Normal | Good | Very good |
+|---|---|---|---|---|---|
+| 15 to 20 °C | 9 | 13 | 17 | 17 | 17 |
+| 20 to 25 °C | 4 | 9 | 13 | 17 | 17 |
+| 25 to 30 °C | 4 | 4 | 9 | 13 | 17 |
+| 30 to 35 °C | 4 | 4 | 4 | 9 | 13 |
 
 To set it up:
 
 1. Go to *Settings → Devices & services → Ecoforest Modbus → Configure*.
-2. For *Price sensor*, choose a sensor of the custom Nord Pool integration, which has
-   the prices of today and tomorrow. For *Weather source*, choose one with a daily
-   forecast. Heating and cooling by price need both.
-3. The functions appear below. Open the ones you want to change. For *Home
-   insulation*, choose a lower step if your home gets too cold or too warm.
-4. Turn on the switches under *Configuration* on the device page. If another app or
-   automation controls the same thing, turn that off first.
+2. Choose a *Price sensor* of the custom
+   [Nord Pool](https://github.com/custom-components/nordpool) integration and a
+   *Weather source* with a daily forecast. Heating and cooling by price need both.
+3. Change the values if you want. If your home gets too cold or too warm, choose a
+   lower *Home insulation*.
+4. Turn off other apps or automations that control the same thing. Then turn on the
+   switches on the device page.
 
-*Always heat below* and *Always cool above* are the temperatures at which comfort
-goes before the price, once the room has been too cold or too warm for half an hour.
-They need a room sensor. The thermostat itself can stay off.
+If you have a room sensor, you can also set *Always heat below* and *Always cool above*.
+The heat pump then ignores the price when the room has been too cold or too warm for
+half an hour.
 
-The switches have today's schedule as the attribute `schedule`, for example
-`0-8, 13-14, 22-24`. It tells when the heat pump may run, not when it runs. The
-attribute `blocks` has the same hours as data for a chart, and those of tomorrow
-once the prices are known. Heating has a schedule only in winter and cooling only
-in summer, as shown by *Season*.
+You can find the YAML for two dashboard cards in my
+[blog post about smart control](https://cvaes.nl/blog/smart-heat-pump-control-by-energy-price-and-weather-in-home-assistant).
+They show the schedule and when the heat pump ran. The switches have the schedule in
+the attributes `schedule` and `blocks`.
 
-Good to know:
+Some things to keep in mind:
 
-- Quarter-hour prices are averaged per hour, so the heat pump does not start too
-  often.
-- If you change a setting yourself, it stays until the next block of the schedule.
-  To keep heating off, turn off *Heating by price* first.
-- If Home Assistant crashes in an expensive hour, heating or cooling stays off
-  until it is back. When it restarts normally, heating or cooling is turned on
-  first.
-- Without prices, or without a weather forecast for more than three days, heating
-  and cooling stay on.
-- With a low minimum temperature for hot water, keep the legionella program of the
-  heat pump on.
-- Turn off *Hot water by price* before you remove the price sensor. Otherwise the
-  tank keeps the last temperature.
+- If you turn heating or cooling off yourself, the schedule can turn it on again. To
+  keep it off, turn off *Heating by price* or *Cooling by price* first.
+- If Home Assistant crashes in an expensive hour, heating or cooling stays off until
+  it's running again.
+- Keep the legionella program of the heat pump on if you use a low minimum temperature
+  for hot water.
 
 ## Energy dashboard
 
