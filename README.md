@@ -12,7 +12,7 @@
 Monitor and control your Ecoforest ecoGEO heat pump in Home Assistant,
 locally over Modbus.
 
-<img src="images/dashboard.png" alt="A dashboard with the heat output, power, temperatures, hot water, efficiency and the controls of the heat pump">
+<img src="images/dashboard.png" alt="A dashboard with the smart control schedules, the thermostat, the heating curve, the temperatures and the controls of the heat pump">
 
 - **Control**: set the hot water temperature, turn the heat pump, heating or
   cooling on or off, and choose heating, cooling or auto mode.
