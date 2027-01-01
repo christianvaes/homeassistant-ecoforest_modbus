@@ -11,9 +11,11 @@ back to 0 whenever it goes away. It needs BMS remote control on.
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from datetime import datetime, timedelta
 import logging
 import math
+from statistics import fmean
 from typing import Any, cast, override
 
 from homeassistant.components.climate import (
@@ -90,7 +92,12 @@ The same as the th-Touch. For cooling it is the other way round.
 """
 
 DECIDE_INTERVAL = timedelta(seconds=60)
-"""A decision is also made on this timer, not only on a new room value."""
+"""How often the room temperature is read and a decision is made."""
+ROOM_VALUES = 15
+"""The thermostat decides on the average of this many room values.
+
+A sensor moves by 0.1 or 0.2 °C on its own, as much as the dead band.
+"""
 START_GRACE = SENSOR_MAX_AGE
 """How long after the start the thermostat waits for a first room value."""
 
@@ -137,6 +144,8 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         self._season = coordinator.data.season
         self._started = dt_util.utcnow()
         self._sensor_seen = False
+        self._rooms: deque[float | None] = deque(maxlen=ROOM_VALUES)
+        """The last room values, ``None`` for a minute without one."""
         self._wanted: Demand | None = None
         """The demand of the last decision, ``None`` before the first."""
         self._start: CurveStart | None = None
@@ -168,7 +177,7 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         self.async_on_remove(
             async_track_time_interval(self.hass, self._on_timer, DECIDE_INTERVAL)
         )
-        self._decide(timer=True)
+        self._on_timer(self._started)
 
     @override
     async def async_will_remove_from_hass(self) -> None:
@@ -247,7 +256,7 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Choose off, heat or cool."""
         self._on = hvac_mode is not HVACMode.OFF
-        self._decide(timer=True)
+        self._decide()
 
     @override
     async def async_set_temperature(self, **kwargs: Any) -> None:
@@ -268,7 +277,7 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
             self._valid_mode_or_raise("hvac", mode, self.hvac_modes)
             self._on = mode is not HVACMode.OFF
         self._target = round(target, 1)
-        self._decide(timer=True)
+        self._decide()
 
     @override
     async def async_turn_on(self) -> None:
@@ -287,15 +296,16 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         if season is not self._season:
             # A new or unknown season can end or start the demand: act at once.
             self._season = season
-            self._decide(timer=True)
+            self._decide()
 
     @callback
     def _on_room_value(self, event: Event[EventStateChangedData]) -> None:
-        self._decide(timer=False)
+        self.async_write_ha_state()
 
     @callback
     def _on_timer(self, now: datetime) -> None:
-        self._decide(timer=True)
+        self._rooms.append(self._room())
+        self._decide()
 
     def _room(self) -> float | None:
         """Return the room temperature in °C with the correction, if usable."""
@@ -306,8 +316,8 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         mode = self.hvac_mode
         if mode is HVACMode.OFF:
             return Demand.NONE
-        room = self._room()
-        if room is None:
+        rooms = [room for room in self._rooms if room is not None]
+        if not rooms:
             if self._sensor_seen or dt_util.utcnow() - self._started >= START_GRACE:
                 self._warn(
                     "room",
@@ -318,7 +328,7 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
             return None
         self._sensor_seen = True
         self._warned.discard("room")
-        demand, short = Demand.HEAT, round(self._target - room, 2)
+        demand, short = Demand.HEAT, round(self._target - fmean(rooms), 2)
         if mode is HVACMode.COOL:
             demand, short = Demand.COOL, -short
         if short >= HYSTERESIS:
@@ -326,7 +336,7 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         return demand if short > 0 and self._held == demand else Demand.NONE
 
     @callback
-    def _decide(self, *, timer: bool) -> None:
+    def _decide(self) -> None:
         """Decide the demand and start writing when the heat pump differs."""
         if self._removing:
             return
@@ -346,9 +356,6 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
             self._warned.discard("refused")
         self.async_write_ha_state()
         if self._wanted is None:
-            return
-        if self._timer_only and not timer:
-            # Each try holds the connection for seconds, so only on the timer.
             return
         if self._task is not None and not self._task.done():
             # The running write may change what the heat pump holds, so the

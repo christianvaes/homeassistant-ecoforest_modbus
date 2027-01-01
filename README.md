@@ -165,8 +165,10 @@ Good to know:
 
 - If Home Assistant stops while the thermostat is heating or cooling, the heat
   pump keeps going until Home Assistant is back.
-- The thermostat stops when the room sensor is unavailable or sends nothing for
-  2 hours.
+- The thermostat decides on the average room temperature of the last 15 minutes,
+  so the heat pump does not turn on and off for every small change.
+- The thermostat stops when the room sensor is unavailable for 15 minutes or sends
+  nothing for more than 2 hours.
 - The thermostat heats in winter and cools in summer, if your heat pump can cool.
   There is one temperature for both.
 

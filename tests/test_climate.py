@@ -47,6 +47,8 @@ ROOM = "sensor.room"
 THERMOSTAT = "climate.ecoforest_ecogeo_thermostat"
 ISSUE = "bms_remote_control_off"
 DEMAND, HEATING_SUPPLY, COOLING_SUPPLY = 5224, 135, 139
+AVERAGE = 15 * 60
+"""The seconds after which only new room values count."""
 CURVE_TARGET = 373
 """Register 97 in the capture: the heating curve asks for 37.3 °C."""
 
@@ -216,12 +218,30 @@ async def test_the_dead_band_keeps_the_demand(
     writes: list[WriteEvent],
 ) -> None:
     set_room(hass, 19.9)
-    await advance(hass, freezer, 60)
+    await advance(hass, freezer, AVERAGE)
     assert writes == []
 
     set_room(hass, 20.0)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await advance(hass, freezer, AVERAGE - 60)
+    assert writes == []
+    await advance(hass, freezer, 60)
     assert bus(writes) == [(DEMAND, 0)]
+
+
+async def test_a_short_jump_of_the_room_sensor_changes_nothing(
+    hass: HomeAssistant,
+    heating: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    writes: list[WriteEvent],
+) -> None:
+    set_room(hass, 20.3)
+    await advance(hass, freezer, 60)
+    # The card shows the sensor, not the average.
+    assert hass.states.get(THERMOSTAT).attributes["current_temperature"] == 20.3
+    set_room(hass, 19.5)
+    await advance(hass, freezer, AVERAGE)
+
+    assert writes == []
 
 
 async def test_a_supply_from_the_th_touch_is_set_back_without_the_demand(
@@ -476,7 +496,7 @@ async def test_cooling_in_summer_uses_the_cooling_supply(
     await call(hass, "turn_on")
     assert writes == []
     set_room(hass, 20.2)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await advance(hass, freezer, AVERAGE)
     assert bus(writes) == [(COOLING_SUPPLY, 180), (DEMAND, 2)]
 
     # A changed cooling supply, for example for the dew point, follows.
@@ -487,7 +507,7 @@ async def test_cooling_in_summer_uses_the_cooling_supply(
 
     writes.clear()
     set_room(hass, 20.0)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await advance(hass, freezer, AVERAGE)
     assert bus(writes) == [(DEMAND, 0)]
 
 
@@ -583,31 +603,54 @@ async def test_set_temperature_with_a_mode(
     assert state.attributes[ATTR_TEMPERATURE] == 21.3
 
 
-async def test_a_room_sensor_without_value_ends_the_demand(
+@pytest.mark.parametrize("value", [STATE_UNAVAILABLE, "unknown", None])
+async def test_a_room_sensor_without_value_ends_the_demand_after_15_minutes(
+    hass: HomeAssistant,
+    heating: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    *,
+    writes: list[WriteEvent],
+    caplog: pytest.LogCaptureFixture,
+    value: str | None,
+) -> None:
+    if value is None:
+        hass.states.async_remove(ROOM)
+    else:
+        set_room(hass, value)
+    await advance(hass, freezer, AVERAGE - 60)
+    assert writes == []
+    assert hass.states.get(THERMOSTAT).attributes["current_temperature"] is None
+
+    await advance(hass, freezer, 120)
+    assert bus(writes) == [(DEMAND, 0)]
+    assert caplog.text.count("No usable value from sensor.room") == 1
+
+    # The first value counts at once, without the values from before.
+    writes.clear()
+    set_room(hass, 19.5)
+    await advance(hass, freezer, 120)
+    assert bus(writes) == [(DEMAND, 1)]
+
+
+async def test_a_new_target_works_at_once_without_a_room_value(
     hass: HomeAssistant,
     heating: MockConfigEntry,
     writes: list[WriteEvent],
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
     set_room(hass, STATE_UNAVAILABLE)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    set_room(hass, "unknown")
-    await hass.async_block_till_done(wait_background_tasks=True)
+    await call(hass, "set_temperature", temperature=19.0)
 
     assert bus(writes) == [(DEMAND, 0)]
-    assert caplog.text.count("No usable value from sensor.room") == 1
-    assert hass.states.get(THERMOSTAT).attributes["current_temperature"] is None
 
 
-async def test_a_frozen_room_sensor_ends_the_demand_after_2_hours(
+async def test_a_frozen_room_sensor_ends_the_demand(
     hass: HomeAssistant,
     heating: MockConfigEntry,
-    heat_pump: MockModbusUnit,
     freezer: FrozenDateTimeFactory,
     writes: list[WriteEvent],
 ) -> None:
     freezer.tick(timedelta(hours=2))
-    await advance(hass, freezer, 60)
+    await advance(hass, freezer, AVERAGE)
 
     assert bus(writes) == [(DEMAND, 0)]
 
@@ -823,15 +866,15 @@ async def test_a_demand_that_ended_elsewhere_releases_its_supply(
     *,
     writes: list[WriteEvent],
 ) -> None:
-    # The heat pump lost the demand, then the room got warm enough.
+    # The heat pump lost the demand, then the target went down.
     heat_pump.holding[DEMAND] = 0
     await advance(hass, freezer, 5)
-    set_room(hass, 20.0)
+    await call(hass, "set_temperature", temperature=19.0)
     await advance(hass, freezer, 60)
     heat_pump.holding[97] = 350
     writes.clear()
 
-    set_room(hass, 19.5)
+    await call(hass, "set_temperature", temperature=20.0)
     await advance(hass, freezer, 120)
 
     assert bus(writes) == [(HEATING_SUPPLY, 350), (DEMAND, 1)]
