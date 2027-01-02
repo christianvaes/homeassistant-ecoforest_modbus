@@ -93,6 +93,14 @@ def _whole_number(low: int, high: int) -> probatio.All[Any]:
     )
 
 
+def _equal(field: str, value: str) -> FieldCondition:
+    return {"field": field, "operator": ConditionOperator.EQ, "value": value}
+
+
+def _not_equal(field: str, value: str) -> FieldCondition:
+    return {"field": field, "operator": ConditionOperator.NOT_EQ, "value": value}
+
+
 ROOM_SENSOR = EntitySelector(
     EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
 )
@@ -124,7 +132,7 @@ def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
     """Ask for a gateway or serial device, with advanced settings."""
     return probatio.Schema(
         {
-            probatio.Required(
+            Required(
                 CONF_CONNECTION_TYPE,
                 default=CONNECTION_GATEWAY,
             ): SelectSelector(
@@ -137,33 +145,44 @@ def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
                     translation_key=CONF_CONNECTION_TYPE,
                 )
             ),
-            probatio.Optional(CONF_HOST): TextSelector(),
-            probatio.Optional(CONF_SERIAL_PORT): _serial_port_selector(),
-            probatio.Required(SECTION_ADVANCED): section(
+            Optional(
+                CONF_HOST,
+                visible=_not_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): TextSelector(),
+            Optional(
+                CONF_SERIAL_PORT,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): _serial_port_selector(),
+            Required(SECTION_ADVANCED): section(
                 probatio.Schema(
                     {
-                        probatio.Required(
+                        Required(
                             CONF_PORT,
                             default=DEFAULT_PORT,
+                            visible=_not_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
                         ): _whole_number(1, 65535),
                         probatio.Required(
                             CONF_UNIT_ID, default=DEFAULT_UNIT_ID
                         ): _whole_number(1, 247),
-                        probatio.Optional(
+                        Optional(
                             CONF_BAUDRATE,
                             default=19200,
+                            visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
                         ): _whole_number(1200, 1000000),
-                        probatio.Optional(
+                        Optional(
                             CONF_STOPBITS,
                             default=2,
+                            visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
                         ): probatio.All(_whole_number(1, 2), probatio.Coerce(int)),
-                        probatio.Optional(
+                        Optional(
                             CONF_BYTESIZE,
                             default=8,
+                            visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
                         ): probatio.All(_whole_number(7, 8), probatio.Coerce(int)),
-                        probatio.Optional(
+                        Optional(
                             CONF_PARITY,
                             default="N",
+                            visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
                         ): SelectSelector(
                             SelectSelectorConfig(
                                 options=["N", "E", "O"],

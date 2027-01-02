@@ -12,6 +12,7 @@ from modbus_connection.mock import MockModbusUnit
 import pytest
 
 from homeassistant.config_entries import SOURCE_USER, ConfigFlowResult
+from homeassistant.const import CONF_HOST
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -60,6 +61,27 @@ async def _start(hass: HomeAssistant) -> str:
     assert result["step_id"] == "user"
     assert result["errors"] == {}
     return str(result["flow_id"])
+
+
+async def test_connection_fields_have_visibility_conditions(
+    hass: HomeAssistant,
+) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    fields = {
+        str(key): (key, value) for key, value in result["data_schema"].schema.items()
+    }
+
+    assert fields[CONF_HOST][0].visible["value"] == "serial"
+    assert fields[CONF_HOST][0].visible["operator"] == "not_eq"
+    assert fields[CONF_SERIAL_PORT][0].visible["value"] == "serial"
+
+    advanced = fields["advanced"][1].schema.schema
+    advanced_fields = {str(key): key for key in advanced}
+    assert advanced_fields["port"].visible["value"] == "serial"
+    assert advanced_fields["port"].visible["operator"] == "not_eq"
+    assert advanced_fields[CONF_BAUDRATE].visible["value"] == "serial"
 
 
 async def test_user_adds_a_heat_pump(
