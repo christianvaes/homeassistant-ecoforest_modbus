@@ -12,16 +12,23 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "IP address of the gateway"
+          "connection_type": "Connection type",
+          "host": "IP address of the gateway",
+          "serial_port": "Serial port"
         },
         "data_description": {
-          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump."
+          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump.",
+          "serial_port": "Choose a serial device from /dev/serial/by-id."
         },
         "description": "Change the address when the gateway got a new one.",
         "sections": {
           "advanced": {
             "data": {
+              "baudrate": "Baud rate",
+              "bytesize": "Data bits",
+              "parity": "Parity",
               "port": "Port",
+              "stopbits": "Stop bits",
               "unit_id": "Modbus address"
             },
             "data_description": {
@@ -35,17 +42,24 @@
       },
       "user": {
         "data": {
-          "host": "IP address of the gateway"
+          "connection_type": "Connection type",
+          "host": "IP address of the gateway",
+          "serial_port": "Serial port"
         },
         "data_description": {
-          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump. You find it in your router."
+          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump. You find it in your router.",
+          "serial_port": "Choose a serial device from /dev/serial/by-id."
         },
         "description": "The heat pump is read through an RS485 to Ethernet gateway on its BMS port.",
         "sections": {
           "advanced": {
             "data": {
+              "baudrate": "Baud rate",
+              "bytesize": "Data bits",
+              "parity": "Parity",
               "port": "Port",
               "room_sensor": "Room sensor for the thermostat",
+              "stopbits": "Stop bits",
               "unit_id": "Modbus address"
             },
             "data_description": {
@@ -366,6 +380,12 @@
     }
   },
   "selector": {
+    "connection_type": {
+      "options": {
+        "gateway": "Modbus Ethernet gateway",
+        "serial": "Serial device"
+      }
+    },
     "insulation": {
       "options": {
         "very_poor": "Very poor",

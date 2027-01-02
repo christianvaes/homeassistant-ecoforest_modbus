@@ -441,17 +441,30 @@ class Reading:
 
 
 def modbus_params(host: str, port: int) -> ModbusSerialParams:
-    """Describe the gateway as a serial line carried over TCP.
-
-    The gateway has its own line settings. They are given here as well, so
-    every user of the same gateway asks for the same link.
-    """
+    """Describe the gateway as a serial line carried over TCP."""
     return ModbusSerialParams(
         device=f"socket://{host}:{port}",
         baudrate=19200,
         bytesize=8,
         parity="N",
         stopbits=2,
+    )
+
+
+def serial_modbus_params(
+    port: str,
+    baudrate: int,
+    bytesize: int,
+    parity: str,
+    stopbits: int,
+) -> ModbusSerialParams:
+    """Describe a directly attached Modbus RTU serial line."""
+    return ModbusSerialParams(
+        device=port,
+        baudrate=baudrate,
+        bytesize=bytesize,  # type: ignore[arg-type]
+        parity=parity,  # type: ignore[arg-type]
+        stopbits=stopbits,  # type: ignore[arg-type]
     )
 
 

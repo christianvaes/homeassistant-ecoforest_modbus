@@ -12,16 +12,23 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "Dirección IP de la pasarela"
+          "connection_type": "Tipo de conexión",
+          "host": "Dirección IP de la pasarela",
+          "serial_port": "Puerto serie"
         },
         "data_description": {
-          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor."
+          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor.",
+          "serial_port": "Elige un dispositivo serie de /dev/serial/by-id."
         },
         "description": "Cambia la dirección si la pasarela ha recibido una nueva.",
         "sections": {
           "advanced": {
             "data": {
+              "baudrate": "Velocidad en baudios",
+              "bytesize": "Bits de datos",
+              "parity": "Paridad",
               "port": "Puerto",
+              "stopbits": "Bits de parada",
               "unit_id": "Dirección Modbus"
             },
             "data_description": {
@@ -35,17 +42,24 @@
       },
       "user": {
         "data": {
-          "host": "Dirección IP de la pasarela"
+          "connection_type": "Tipo de conexión",
+          "host": "Dirección IP de la pasarela",
+          "serial_port": "Puerto serie"
         },
         "data_description": {
-          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor. La encontrarás en tu router."
+          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor. La encontrarás en tu router.",
+          "serial_port": "Elige un dispositivo serie de /dev/serial/by-id."
         },
         "description": "La bomba de calor se lee a través de una pasarela RS485 a Ethernet en el puerto BMS de la bomba de calor.",
         "sections": {
           "advanced": {
             "data": {
+              "baudrate": "Velocidad en baudios",
+              "bytesize": "Bits de datos",
+              "parity": "Paridad",
               "port": "Puerto",
               "room_sensor": "Sensor de ambiente para el termostato",
+              "stopbits": "Bits de parada",
               "unit_id": "Dirección Modbus"
             },
             "data_description": {
@@ -244,6 +258,12 @@
     }
   },
   "selector": {
+    "connection_type": {
+      "options": {
+        "gateway": "Pasarela Ethernet Modbus",
+        "serial": "Dispositivo serie"
+      }
+    },
     "insulation": {
       "options": {
         "very_poor": "Muy malo",

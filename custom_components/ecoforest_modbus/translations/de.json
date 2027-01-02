@@ -12,16 +12,23 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "IP-Adresse des Gateways"
+          "connection_type": "Verbindungstyp",
+          "host": "IP-Adresse des Gateways",
+          "serial_port": "Serielle Schnittstelle"
         },
         "data_description": {
-          "host": "Die Adresse des RS485-Ethernet-Gateways, das an die Wärmepumpe angeschlossen ist."
+          "host": "Die Adresse des RS485-Ethernet-Gateways, das an die Wärmepumpe angeschlossen ist.",
+          "serial_port": "Wähle ein serielles Gerät unter /dev/serial/by-id."
         },
         "description": "Ändere die Adresse, wenn das Gateway eine neue bekommen hat.",
         "sections": {
           "advanced": {
             "data": {
+              "baudrate": "Baudrate",
+              "bytesize": "Datenbits",
+              "parity": "Parität",
               "port": "Port",
+              "stopbits": "Stoppbits",
               "unit_id": "Modbus-Adresse"
             },
             "data_description": {
@@ -35,17 +42,24 @@
       },
       "user": {
         "data": {
-          "host": "IP-Adresse des Gateways"
+          "connection_type": "Verbindungstyp",
+          "host": "IP-Adresse des Gateways",
+          "serial_port": "Serielle Schnittstelle"
         },
         "data_description": {
-          "host": "Die Adresse des RS485-Ethernet-Gateways, das an die Wärmepumpe angeschlossen ist. Du findest sie in deinem Router."
+          "host": "Die Adresse des RS485-Ethernet-Gateways, das an die Wärmepumpe angeschlossen ist. Du findest sie in deinem Router.",
+          "serial_port": "Wähle ein serielles Gerät unter /dev/serial/by-id."
         },
         "description": "Die Wärmepumpe wird über ein RS485-Ethernet-Gateway am BMS-Anschluss ausgelesen.",
         "sections": {
           "advanced": {
             "data": {
+              "baudrate": "Baudrate",
+              "bytesize": "Datenbits",
+              "parity": "Parität",
               "port": "Port",
               "room_sensor": "Raumsensor für den Thermostat",
+              "stopbits": "Stoppbits",
               "unit_id": "Modbus-Adresse"
             },
             "data_description": {
@@ -244,6 +258,12 @@
     }
   },
   "selector": {
+    "connection_type": {
+      "options": {
+        "gateway": "Modbus-Ethernet-Gateway",
+        "serial": "Serielle Schnittstelle"
+      }
+    },
     "insulation": {
       "options": {
         "very_poor": "Sehr schlecht",

@@ -7,7 +7,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN
+from .const import CONF_SERIAL_PORT, DOMAIN
 from .coordinator import EcoforestCoordinator
 from .ecoforest import MANUFACTURER, MODEL
 from .settings import unique_id
@@ -34,5 +34,9 @@ class EcoforestEntity(CoordinatorEntity[EcoforestCoordinator]):
             model=MODEL,
             sw_version=coordinator.data.firmware,
             # The settings page of the gateway.
-            configuration_url=f"http://{entry.data[CONF_HOST]}",
+            configuration_url=(
+                None
+                if CONF_SERIAL_PORT in entry.data
+                else f"http://{entry.data[CONF_HOST]}"
+            ),
         )

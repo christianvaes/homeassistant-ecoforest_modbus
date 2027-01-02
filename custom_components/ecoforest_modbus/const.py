@@ -7,6 +7,12 @@ from datetime import timedelta
 DOMAIN = "ecoforest_modbus"
 
 CONF_UNIT_ID = "unit_id"
+CONF_CONNECTION_TYPE = "connection_type"
+CONF_SERIAL_PORT = "serial_port"
+CONF_BAUDRATE = "baudrate"
+CONF_STOPBITS = "stopbits"
+CONF_BYTESIZE = "bytesize"
+CONF_PARITY = "parity"
 CONF_ROOM_SENSOR = "room_sensor"
 CONF_ROOM_CORRECTION = "room_correction"
 

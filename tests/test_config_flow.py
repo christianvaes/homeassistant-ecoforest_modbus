@@ -24,9 +24,16 @@ from homeassistant.helpers import config_validation as cv
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ecoforest_modbus.const import (
+    CONF_BAUDRATE,
+    CONF_BYTESIZE,
+    CONF_CONNECTION_TYPE,
+    CONF_PARITY,
     CONF_ROOM_CORRECTION,
     CONF_ROOM_SENSOR,
+    CONF_SERIAL_PORT,
+    CONF_STOPBITS,
     CONF_UNIT_ID,
+    DEFAULT_UNIT_ID,
     DOMAIN,
 )
 
@@ -67,6 +74,36 @@ async def test_user_adds_a_heat_pump(
     assert result["data"] == ENTRY_DATA
     assert result["options"] == {}
     assert result["result"].unique_id is None
+
+
+async def test_user_can_add_a_serial_heat_pump(
+    hass: HomeAssistant, heat_pump: MockModbusUnit
+) -> None:
+    flow_id = await _start(hass)
+    serial_input = {
+        CONF_CONNECTION_TYPE: "serial",
+        CONF_SERIAL_PORT: "/dev/serial/by-id/test-adapter",
+        "advanced": {
+            CONF_BAUDRATE: 19200,
+            CONF_STOPBITS: 2,
+            CONF_BYTESIZE: 8,
+            CONF_PARITY: "N",
+            CONF_UNIT_ID: DEFAULT_UNIT_ID,
+        },
+    }
+
+    result = await hass.config_entries.flow.async_configure(flow_id, serial_input)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {
+        CONF_CONNECTION_TYPE: "serial",
+        CONF_SERIAL_PORT: "/dev/serial/by-id/test-adapter",
+        CONF_BAUDRATE: 19200,
+        CONF_STOPBITS: 2,
+        CONF_BYTESIZE: 8,
+        CONF_PARITY: "N",
+        CONF_UNIT_ID: DEFAULT_UNIT_ID,
+    }
 
 
 async def test_a_room_sensor_at_setup_gives_a_thermostat_that_is_off(

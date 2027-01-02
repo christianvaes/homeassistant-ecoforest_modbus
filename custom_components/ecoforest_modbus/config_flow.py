@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import logging
+from pathlib import Path
 from typing import Any, override
 
 from modbus_connection import ModbusError
@@ -40,16 +41,22 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_ALWAYS_COOL_ABOVE,
     CONF_ALWAYS_HEAT_BELOW,
+    CONF_BAUDRATE,
+    CONF_BYTESIZE,
     CONF_CHEAPEST_HOURS,
+    CONF_CONNECTION_TYPE,
     CONF_COOL_ABOVE,
     CONF_HEAT_BELOW,
     CONF_INSULATION,
     CONF_MINIMUM_TEMPERATURE,
     CONF_NORMAL_TEMPERATURE,
+    CONF_PARITY,
     CONF_PRICE_SENSOR,
     CONF_ROOM_CORRECTION,
     CONF_ROOM_SENSOR,
+    CONF_SERIAL_PORT,
     CONF_SMART_CONTROL,
+    CONF_STOPBITS,
     CONF_UNIT_ID,
     CONF_WEATHER,
     DEFAULT_PORT,
@@ -63,6 +70,7 @@ from .ecoforest import (
     NotEcoforestError,
     async_probe,
     modbus_params,
+    serial_modbus_params,
 )
 from .schedule import Insulation
 from .smart_control import async_read_forecast, read_prices
@@ -89,21 +97,79 @@ ROOM_SENSOR = EntitySelector(
     EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
 )
 
+CONNECTION_GATEWAY = "gateway"
+CONNECTION_SERIAL = "serial"
+
+
+def _serial_ports() -> list[str]:
+    """List stable serial-device symlinks under /dev/serial/by-id."""
+    directory = Path("/dev/serial/by-id")
+    if not directory.is_dir():
+        return []
+    return sorted(str(path) for path in directory.iterdir() if path.is_symlink())
+
+
+def _serial_port_selector() -> SelectSelector:
+    ports = _serial_ports()
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=ports,
+            mode=SelectSelectorMode.DROPDOWN,
+            custom_value=True,
+        )
+    )
+
 
 def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
-    """Ask for the gateway, with ``more`` fields in the advanced section."""
+    """Ask for a gateway or serial device, with advanced settings."""
     return probatio.Schema(
         {
-            probatio.Required(CONF_HOST): TextSelector(),
+            probatio.Required(
+                CONF_CONNECTION_TYPE,
+                default=CONNECTION_GATEWAY,
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        CONNECTION_GATEWAY,
+                        CONNECTION_SERIAL,
+                    ],
+                    mode=SelectSelectorMode.DROPDOWN,
+                    translation_key=CONF_CONNECTION_TYPE,
+                )
+            ),
+            probatio.Optional(CONF_HOST): TextSelector(),
+            probatio.Optional(CONF_SERIAL_PORT): _serial_port_selector(),
             probatio.Required(SECTION_ADVANCED): section(
                 probatio.Schema(
                     {
                         probatio.Required(
-                            CONF_PORT, default=DEFAULT_PORT
+                            CONF_PORT,
+                            default=DEFAULT_PORT,
                         ): _whole_number(1, 65535),
                         probatio.Required(
                             CONF_UNIT_ID, default=DEFAULT_UNIT_ID
                         ): _whole_number(1, 247),
+                        probatio.Optional(
+                            CONF_BAUDRATE,
+                            default=19200,
+                        ): _whole_number(1200, 1000000),
+                        probatio.Optional(
+                            CONF_STOPBITS,
+                            default=2,
+                        ): probatio.All(_whole_number(1, 2), probatio.Coerce(int)),
+                        probatio.Optional(
+                            CONF_BYTESIZE,
+                            default=8,
+                        ): probatio.All(_whole_number(7, 8), probatio.Coerce(int)),
+                        probatio.Optional(
+                            CONF_PARITY,
+                            default="N",
+                        ): SelectSelector(
+                            SelectSelectorConfig(
+                                options=["N", "E", "O"],
+                                mode=SelectSelectorMode.DROPDOWN,
+                            )
+                        ),
                         **more,
                     }
                 ),
@@ -275,6 +341,17 @@ def _check_functions(smart: Mapping[str, Any], room_sensor: str | None) -> str |
 def _entry_data(user_input: dict[str, Any]) -> dict[str, Any]:
     """Flatten the form, which nests the advanced fields in a section."""
     advanced = user_input[SECTION_ADVANCED]
+    connection_type = user_input.get(CONF_CONNECTION_TYPE, CONNECTION_GATEWAY)
+    if connection_type == CONNECTION_SERIAL:
+        return {
+            CONF_CONNECTION_TYPE: CONNECTION_SERIAL,
+            CONF_SERIAL_PORT: user_input[CONF_SERIAL_PORT].strip(),
+            CONF_BAUDRATE: advanced.get(CONF_BAUDRATE, 19200),
+            CONF_STOPBITS: advanced.get(CONF_STOPBITS, 2),
+            CONF_BYTESIZE: advanced.get(CONF_BYTESIZE, 8),
+            CONF_PARITY: advanced.get(CONF_PARITY, "N"),
+            CONF_UNIT_ID: advanced[CONF_UNIT_ID],
+        }
     return {
         CONF_HOST: user_input[CONF_HOST].strip(),
         CONF_PORT: advanced[CONF_PORT],
@@ -284,7 +361,20 @@ def _entry_data(user_input: dict[str, Any]) -> dict[str, Any]:
 
 def _form_values(data: dict[str, Any]) -> dict[str, Any]:
     """Turn stored entry data back into the values of the form."""
+    if data.get(CONF_CONNECTION_TYPE) == CONNECTION_SERIAL or CONF_SERIAL_PORT in data:
+        return {
+            CONF_CONNECTION_TYPE: CONNECTION_SERIAL,
+            CONF_SERIAL_PORT: data[CONF_SERIAL_PORT],
+            SECTION_ADVANCED: {
+                CONF_BAUDRATE: data.get(CONF_BAUDRATE, 19200),
+                CONF_STOPBITS: data.get(CONF_STOPBITS, 2),
+                CONF_BYTESIZE: data.get(CONF_BYTESIZE, 8),
+                CONF_PARITY: data.get(CONF_PARITY, "N"),
+                CONF_UNIT_ID: data[CONF_UNIT_ID],
+            },
+        }
     return {
+        CONF_CONNECTION_TYPE: CONNECTION_GATEWAY,
         CONF_HOST: data[CONF_HOST],
         SECTION_ADVANCED: {
             CONF_PORT: data[CONF_PORT],
@@ -295,7 +385,18 @@ def _form_values(data: dict[str, Any]) -> dict[str, Any]:
 
 async def _async_check(hass: HomeAssistant, data: dict[str, Any]) -> str | None:
     """Ask the heat pump who it is, and return an error key or ``None`` if fine."""
-    params = modbus_params(data[CONF_HOST], data[CONF_PORT])
+    serial_port = data.get(CONF_SERIAL_PORT)
+    params = (
+        serial_modbus_params(
+            serial_port,
+            data.get(CONF_BAUDRATE, 19200),
+            data.get(CONF_BYTESIZE, 8),
+            data.get(CONF_PARITY, "N"),
+            data.get(CONF_STOPBITS, 2),
+        )
+        if serial_port
+        else modbus_params(data[CONF_HOST], data[CONF_PORT])
+    )
     try:
         async with async_get_temporary_unit(hass, params, data[CONF_UNIT_ID]) as unit:
             unit.require_timeout(REQUEST_TIMEOUT)

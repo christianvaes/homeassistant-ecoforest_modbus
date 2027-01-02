@@ -47,6 +47,7 @@ from custom_components.ecoforest_modbus.ecoforest import (
     async_write,
     encode,
     modbus_params,
+    serial_modbus_params,
 )
 
 from .conftest import signed
@@ -256,6 +257,22 @@ async def test_dump_keeps_what_is_not_zero(heat_pump: MockModbusUnit) -> None:
 def test_the_gateway_is_a_serial_line_over_tcp() -> None:
     assert modbus_params("192.0.2.10", 502) == ModbusSerialParams(
         device="socket://192.0.2.10:502", baudrate=19200, stopbits=2
+    )
+
+
+def test_a_serial_device_has_the_configured_line_settings() -> None:
+    assert serial_modbus_params(
+        "/dev/serial/by-id/test-adapter",
+        baudrate=38400,
+        bytesize=7,
+        parity="E",
+        stopbits=1,
+    ) == ModbusSerialParams(
+        device="/dev/serial/by-id/test-adapter",
+        baudrate=38400,
+        bytesize=7,
+        parity="E",
+        stopbits=1,
     )
 
 
