@@ -225,6 +225,14 @@
               "always_cool_above": "Immer kühlen über"
             }
           },
+          "preheating_precooling": {
+            "name": "Vorheizen und Vorkühlen",
+            "description": "Heizt oder kühlt dein Zuhause etwas mehr, wenn Strom günstig ist. Funktioniert nur, wenn Heizen oder Kühlen nach Preis eingeschaltet ist, mit einem th-Touch oder dem Thermostat dieser Integration. Mit einem th-Touch passiert in den ersten Tagen nichts, da zuerst gelernt werden muss.",
+            "data": {
+              "preheating": "Vorheizen",
+              "precooling": "Vorkühlen"
+            }
+          },
           "operating_mode": {
             "name": "Betriebsart nach Wetter",
             "description": "Wählt jede Nacht die Betriebsart Heizen oder Kühlen anhand der Wettervorhersage. Werden beide Grenzen erreicht, hat Heizen Vorrang.",

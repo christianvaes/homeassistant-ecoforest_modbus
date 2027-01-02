@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from .coordinator import EcoforestConfigEntry
 from .ecoforest import async_read_dump
 
-TO_REDACT = {CONF_HOST}
+TO_REDACT = {CONF_HOST, "sensor"}
 
 
 async def async_get_config_entry_diagnostics(
@@ -40,6 +40,10 @@ async def async_get_config_entry_diagnostics(
             "curve_target_known": coordinator.curve_target_known,
             "curve_target": coordinator.curve_target,
         },
+        # Preheating and precooling: where the th-Touch stops and who asked last.
+        "extra": {}
+        if (control := coordinator.smart_control) is None
+        else async_redact_data(control.diagnostics, TO_REDACT),
         # The last settings this integration changed, for an installer.
         "writes": [
             {

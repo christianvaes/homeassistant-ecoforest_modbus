@@ -17,6 +17,7 @@ from custom_components.ecoforest_modbus.schedule import (
     heating_hours_off,
     hourly_prices,
     hours_of_day,
+    savings,
 )
 
 ZONE = ZoneInfo("Europe/Amsterdam")
@@ -65,3 +66,36 @@ def test_a_day_has_all_its_hours_when_the_clock_changes(day: date, count: int) -
 
     assert len(hours) == count
     assert as_text(frozenset(hours), ZONE) == "0-24"
+
+
+def _savings(*prices: float) -> list[float | None]:
+    """Return the saving of each hour, for prices in a row that may all run."""
+    hours = {START + HOUR * n: price for n, price in enumerate(prices)}
+    found = savings(hours, frozenset(hours))
+    return [found.get(hour) for hour in hours]
+
+
+@pytest.mark.parametrize(
+    ("prices", "expected"),
+    [
+        ((19, 20, 20), [0.05, None, None]),
+        ((19.1, 20, 20), [0.045, None, None]),
+        ((15, 10, 30), [0.25, 0.666667, None]),
+        ((20, 20), [None, None]),
+        ((20, 10), [None, None]),
+        # Prices can be negative. The size of the mean counts.
+        ((-10.5, -10), [0.05, None]),
+        ((-5, -10), [None, None]),
+        ((-1, 0), [float("inf"), None]),
+    ],
+)
+def test_an_hour_is_compared_with_the_hours_after_it(
+    prices: tuple[float, ...], expected: list[float | None]
+) -> None:
+    assert _savings(*prices) == expected
+
+
+def test_only_the_allowed_hours_count() -> None:
+    prices = {START + HOUR * n: price for n, price in enumerate((10, 50, 10))}
+
+    assert savings(prices, frozenset((START, START + HOUR * 2))) == {}

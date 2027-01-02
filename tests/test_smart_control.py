@@ -737,7 +737,7 @@ async def test_heating_goes_on_when_its_function_is_gone(
 async def test_no_cooling_functions_when_the_heat_pump_does_not_cool(
     hass: HomeAssistant, entry: MockConfigEntry, heat_pump: MockModbusUnit
 ) -> None:
-    heat_pump.load_raw({"coil": {163: 0}})
+    heat_pump.load_raw({"coil": {163: 0, 107: 0}})
     await start(hass, entry)
 
     assert hass.states.get(HEATING) is not None

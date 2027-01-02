@@ -429,6 +429,10 @@ class Reading:
     heating_fixed_supply: float | None
     cooling_fixed_supply: float | None
     season: Season | None
+    th_touch_asks_heat: bool
+    """True while the th-Touch asks for heat, also with heating turned off."""
+    th_touch_asks_cooling: bool
+    """The same for cooling."""
     zone_target: float | None
     """The supply target of the zone right now (register 5065)."""
     bus_demand: int
@@ -631,6 +635,10 @@ async def async_read(unit: ModbusUnit) -> Reading:
         heating_fixed_supply=_setting(HEATING_FIXED_SUPPLY, holding[73]),
         cooling_fixed_supply=_setting(COOLING_FIXED_SUPPLY, holding[54]),
         season=_season(summer=summer, winter=coils[128]),
+        # Both are 0 while the th-Touch asks. Not in the Ecoforest guide: found
+        # and tested on an ecoGEO B4.
+        th_touch_asks_heat=not coils[73],
+        th_touch_asks_cooling=not coils[66],
         zone_target=_temperature(holding[5065]),
         bus_demand=holding[5224],
         bus_heating_supply=holding[135],

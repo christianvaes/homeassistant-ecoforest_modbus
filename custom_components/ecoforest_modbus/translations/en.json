@@ -347,6 +347,14 @@
               "always_cool_above": "Always cool above"
             }
           },
+          "preheating_precooling": {
+            "name": "Preheating and precooling",
+            "description": "Heats or cools your home a little extra when electricity is cheap. Only works while heating or cooling by price is on, with a th-Touch or the thermostat of this integration. With a th-Touch, nothing happens the first few days, as it first has to learn.",
+            "data": {
+              "preheating": "Preheating",
+              "precooling": "Precooling"
+            }
+          },
           "operating_mode": {
             "name": "Operating mode by weather",
             "description": "Chooses heat or cool mode every night based on the weather forecast. If both limits are passed, heat wins.",

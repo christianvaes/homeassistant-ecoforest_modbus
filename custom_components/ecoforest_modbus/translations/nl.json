@@ -225,6 +225,14 @@
               "always_cool_above": "Altijd koelen boven"
             }
           },
+          "preheating_precooling": {
+            "name": "Voorverwarmen en voorkoelen",
+            "description": "Verwarmt of koelt je huis iets extra als stroom goedkoop is. Werkt alleen als verwarmen of koelen op prijs aan staat, met een th-Touch of de thermostaat van deze integratie. Met een th-Touch gebeurt er de eerste dagen niets, omdat hij eerst moet leren.",
+            "data": {
+              "preheating": "Voorverwarmen",
+              "precooling": "Voorkoelen"
+            }
+          },
           "operating_mode": {
             "name": "Modus wisselen op weer",
             "description": "Kiest elke nacht de modus verwarmen of koelen op basis van de weersvoorspelling. Worden beide grenzen gehaald, dan wint verwarmen.",

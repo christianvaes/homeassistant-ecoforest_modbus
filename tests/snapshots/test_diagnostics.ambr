@@ -14,6 +14,8 @@
         'unit_id': 17,
       }),
     }),
+    'extra': dict({
+    }),
     'reading': dict({
       'active_alarms': tuple(
       ),
@@ -62,6 +64,8 @@
       'source_pressure': 1.4,
       'supply_temperature': 25.1,
       'target_supply_temperature': 37.3,
+      'th_touch_asks_cooling': False,
+      'th_touch_asks_heat': True,
       'zone_target': 37.3,
     }),
     'registers': dict({

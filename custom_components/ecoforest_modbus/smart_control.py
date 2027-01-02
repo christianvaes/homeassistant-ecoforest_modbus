@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 import logging
 import math
-from typing import Any, override
+from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.components.weather import (
@@ -42,7 +42,11 @@ from .const import (
     CONF_INSULATION,
     CONF_MINIMUM_TEMPERATURE,
     CONF_NORMAL_TEMPERATURE,
+    CONF_PRECOOLING,
+    CONF_PREHEATING,
     CONF_PRICE_SENSOR,
+    CONF_ROOM_CORRECTION,
+    CONF_ROOM_SENSOR,
     CONF_SMART_CONTROL,
     CONF_WEATHER,
     COOLING_BY_PRICE,
@@ -64,6 +68,7 @@ from .ecoforest import (
     SettingValue,
 )
 from .entity import EcoforestEntity
+from .preheating import CHEAPER, Extra
 from .room import room_temperature
 from .schedule import (
     Hours,
@@ -76,7 +81,12 @@ from .schedule import (
     hour_of,
     hourly_prices,
     hours_of_day,
+    savings,
 )
+from .th_touch import StopLearner
+
+if TYPE_CHECKING:
+    from .climate import EcoforestThermostat
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -250,6 +260,26 @@ class SmartControl:
         """The day of ``_weather``, which does not change during that day."""
         self._weather: DayForecast | None = None
         self._next_forecast = dt_util.utcnow()
+        self.thermostat: EcoforestThermostat | None = None
+        """The thermostat of this integration, which gives the extra demand."""
+        self.extras: dict[str, Extra] = {}
+        """Preheating and precooling when chosen, by the switch they belong to."""
+        if sensor := entry.options.get(CONF_ROOM_SENSOR):
+            correction = float(entry.options.get(CONF_ROOM_CORRECTION, 0.0))
+            for option, key, season in (
+                (CONF_PREHEATING, HEATING_BY_PRICE, Season.WINTER),
+                (CONF_PRECOOLING, COOLING_BY_PRICE, Season.SUMMER),
+            ):
+                if self.options.get(option):
+                    self.extras[key] = Extra(season, sensor, correction)
+        self.savings: dict[str, dict[datetime, float]] = {}
+        """How much cheaper each allowed hour is than the ones after it.
+
+        By switch, as far ahead as the prices are known.
+        """
+        self.warmer_tomorrow: float | None = None
+        """How many degrees warmer tomorrow is, ``None`` while not known."""
+        self._coordinator = entry.runtime_data
 
     async def async_start(self) -> CALLBACK_TYPE:
         """Load what was stored and start the clock. Return how to stop it."""
@@ -266,11 +296,31 @@ class SmartControl:
             if stored["day"] is not None:
                 self._day = date.fromisoformat(stored["day"])
                 self._weather = DayForecast(*stored["weather"])
+            for key, extra in self.extras.items():
+                if (known := stored.get("extra", {}).get(key)) is not None:
+                    self.extras[key] = Extra.from_stored(
+                        extra.season, extra.sensor, extra.correction, known
+                    )
         await self._async_refresh()
-        return async_track_time_change(self.hass, self._async_tick, second=0)
+        stop_clock = async_track_time_change(self.hass, self._async_tick, second=0)
+        if not self.extras:
+            return stop_clock
+        learner = StopLearner(
+            self._coordinator, self.extras.values(), self._room_average
+        )
+        stop_following = self._coordinator.async_add_listener(learner.async_follow)
+
+        @callback
+        def stop() -> None:
+            stop_following()
+            stop_clock()
+
+        return stop
 
     async def _async_tick(self, now: datetime) -> None:
         """Update the sources, then let every switch decide, each minute."""
+        for room_switch in self._room_switches:
+            room_switch.remember_extra()
         await self._async_refresh()
         for switch in list(self.switches):
             await switch.async_decide()
@@ -292,6 +342,10 @@ class SmartControl:
         self._forecast = {d: f for d, f in self._forecast.items() if d >= today}
         if self._day != today and today in self._forecast:
             self._day, self._weather = today, self._forecast[today]
+        midnight = hours_of_day(today, dt_util.get_default_time_zone())[0]
+        for extra in self.extras.values():
+            extra.done = {hour for hour in extra.done if hour >= midnight}
+        self._plan_extra()
         await self._async_save()
 
     async def _async_save(self) -> None:
@@ -303,9 +357,58 @@ class SmartControl:
             "day": None if self._day is None else self._day.isoformat(),
             "weather": self._weather and [self._weather.high, self._weather.low],
         }
+        # Also of a function that is not chosen now, so it does not learn again.
+        extra = self._stored.get("extra", {}) | self.diagnostics
+        if extra:
+            data["extra"] = extra
         if data != self._stored:
             self._stored = data
             await self._store.async_save(data)
+
+    @property
+    def _room_switches(self) -> list[RoomByPrice]:
+        """The switches that can preheat or precool."""
+        return [switch for switch in self.switches if isinstance(switch, RoomByPrice)]
+
+    def _room_average(self) -> float | None:
+        """Return the average room temperature, from the thermostat."""
+        return None if self.thermostat is None else self.thermostat.room_average
+
+    @property
+    def diagnostics(self) -> dict[str, Any]:
+        """What is known about preheating and precooling, by switch."""
+        return {key: extra.as_dict() for key, extra in self.extras.items()}
+
+    @property
+    def can_give_extra(self) -> bool:
+        """True while a function that can preheat or precool is turned on."""
+        return any(
+            switch.is_on and switch.entity_description.key in self.extras
+            for switch in self.switches
+        )
+
+    @property
+    def extra_target(self) -> float | None:
+        """The temperature to preheat or precool to now, ``None`` to do nothing."""
+        targets = (switch.extra_target for switch in self._room_switches)
+        return next((target for target in targets if target is not None), None)
+
+    def _plan_extra(self) -> None:
+        """Work out the cheap hours for preheating and precooling.
+
+        Once a minute, so a source that answers slowly around midnight does not
+        end a demand.
+        """
+        self.savings = {}
+        for function in self.extras:
+            if (hours := self.hours(function)) is not None:
+                tomorrow = self.hours(function, tomorrow=True) or frozenset()
+                self.savings[function] = savings(self._prices, hours | tomorrow)
+        today = self.weather_today
+        tomorrow_weather = self._forecast.get(dt_util.now().date() + timedelta(days=1))
+        self.warmer_tomorrow = None
+        if today is not None and tomorrow_weather is not None:
+            self.warmer_tomorrow = tomorrow_weather.mean - today.mean
 
     @property
     def weather_today(self) -> DayForecast | None:
@@ -474,7 +577,7 @@ class ByPriceSwitch(SmartSwitch):
     wins, also one by the user or another automation.
     """
 
-    _unrecorded_attributes = frozenset({"blocks"})
+    _unrecorded_attributes = frozenset({"blocks", "preheat_blocks", "precool_blocks"})
 
     target: Register
     _cheap: SettingValue
@@ -510,13 +613,7 @@ class ByPriceSwitch(SmartSwitch):
         zone = dt_util.get_default_time_zone()
         return {
             "schedule": as_text(hours, zone),
-            "blocks": [
-                {
-                    "start": start.astimezone(zone).isoformat(),
-                    "end": end.astimezone(zone).isoformat(),
-                }
-                for start, end in blocks(hours | tomorrow)
-            ],
+            "blocks": _for_chart(hours | tomorrow),
         }
 
     @override
@@ -554,6 +651,18 @@ class ByPriceSwitch(SmartSwitch):
         return hours is None or hour_of(dt_util.utcnow()) in hours
 
 
+def _for_chart(hours: Hours) -> list[dict[str, str]]:
+    """Return the blocks of these hours in local time, as data for a chart."""
+    zone = dt_util.get_default_time_zone()
+    return [
+        {
+            "start": start.astimezone(zone).isoformat(),
+            "end": end.astimezone(zone).isoformat(),
+        }
+        for start, end in blocks(hours)
+    ]
+
+
 class HotWaterByPrice(ByPriceSwitch):
     """Heat the tank in the cheapest hours, and let it cool down after that.
 
@@ -574,10 +683,13 @@ class HotWaterByPrice(ByPriceSwitch):
 class RoomByPrice(ByPriceSwitch):
     """Turn heating or cooling off in the expensive hours.
 
-    A room that is too cold or too warm goes before the price.
+    A room that is too cold or too warm goes before the price. In the hours that
+    are cheaper than the ones after it, it can preheat or precool.
     """
 
     key: str
+    _extra_name: str
+    """The start of the names of the attributes for preheating or precooling."""
     _cheap = True
     _expensive = False
     _colder_is_worse: bool
@@ -599,6 +711,98 @@ class RoomByPrice(ByPriceSwitch):
         self._comfort = too_long or (self._comfort and not self._comfortable())
         await super()._async_apply()
         self._remember()
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The cheap hours, and the hours that get something extra.
+
+        The hours of today that have passed are only the ones that really got it.
+        """
+        attributes = super().extra_state_attributes
+        extra = self._control.extras.get(self.key)
+        if extra is None:
+            return attributes
+        hours: Hours = frozenset()
+        if self.coordinator.data.season is self._season:
+            hours = frozenset(extra.done | self._extra_savings().keys())
+        zone = dt_util.get_default_time_zone()
+        today = hours.intersection(hours_of_day(dt_util.now().date(), zone))
+        return attributes | {
+            f"{self._extra_name}_schedule": as_text(today, zone) or None,
+            f"{self._extra_name}_blocks": _for_chart(hours),
+            f"{self._extra_name}_target": self.extra_target,
+            f"{self._extra_name}_learned": extra.learned,
+        }
+
+    def _extra_base(self) -> float | None:
+        """Return where the normal thermostat stops, ``None`` to give no extra."""
+        extra = self._control.extras.get(self.key)
+        thermostat = self._control.thermostat
+        if (
+            extra is None
+            or thermostat is None
+            or not self._on
+            or self.coordinator.data.season is not self._season
+        ):
+            return None
+        return extra.base(thermostat.own_target, dt_util.utcnow())
+
+    def _extra_savings(self) -> dict[datetime, float]:
+        """Return the hours from now on that get something extra."""
+        if self._extra_base() is None:
+            return {}
+        now = hour_of(dt_util.utcnow())
+        return {
+            hour: saving
+            for hour, saving in self._control.savings.get(self.key, {}).items()
+            if hour >= now and saving >= CHEAPER
+        }
+
+    @property
+    def extra_target(self) -> float | None:
+        """The temperature to preheat or precool to now, ``None`` to do nothing.
+
+        It waits while the th-Touch asks. A demand next to it would take the lower
+        supply temperature of the th-Touch instead of the one of the heat pump.
+        """
+        thermostat, base = self._control.thermostat, self._extra_base()
+        saving = self._extra_savings().get(hour_of(dt_util.utcnow()))
+        if thermostat is None or base is None or saving is None:
+            return None
+        extra = self._control.extras[self.key]
+        if thermostat.own_target is None and extra.th_touch_asks(self.coordinator.data):
+            return None
+        return extra.target(
+            base, saving=saving, warmer_tomorrow=self._control.warmer_tomorrow
+        )
+
+    @callback
+    def remember_extra(self) -> None:
+        """Remember who asked in the past minute, and whether it was extra."""
+        extra = self._control.extras.get(self.key)
+        reading = self.coordinator.data
+        if (
+            extra is None
+            or not self.coordinator.last_update_success
+            or reading.season is not self._season
+        ):
+            return
+        hour = hour_of(dt_util.utcnow() - timedelta(minutes=1))
+        if extra.th_touch_asks(reading):
+            extra.th_touch_asked = hour
+        if (thermostat := self._control.thermostat) is None:
+            return
+        if thermostat.asks_itself:
+            extra.thermostat_asked = hour
+        base, room = self._extra_base(), thermostat.room_average
+        if (
+            thermostat.gives_extra
+            and base is not None
+            and room is not None
+            and round(extra.past(room, base), 2) >= 0
+        ):
+            extra.done.add(hour)
 
     def _remember(self) -> None:
         _set_left_off(self.coordinator, self.key, left_off=self._set is False)
@@ -647,6 +851,7 @@ class HeatingByPrice(RoomByPrice):
     """Turn heating off in the expensive hours, in winter."""
 
     key = HEATING_BY_PRICE
+    _extra_name = "preheat"
     target = HEATING_ENABLED
     _season = Season.WINTER
     _colder_is_worse = True
@@ -663,6 +868,7 @@ class CoolingByPrice(RoomByPrice):
     """Turn cooling off in the expensive hours, in summer."""
 
     key = COOLING_BY_PRICE
+    _extra_name = "precool"
     target = COOLING_ENABLED
     _season = Season.SUMMER
     _colder_is_worse = False

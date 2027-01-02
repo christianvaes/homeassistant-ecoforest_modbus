@@ -24,6 +24,7 @@ from homeassistant.data_entry_flow import Optional, Required, section
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.field_visibility import ConditionOperator, FieldCondition
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     ConstantSelector,
     ConstantSelectorConfig,
     EntitySelector,
@@ -46,6 +47,8 @@ from .const import (
     CONF_INSULATION,
     CONF_MINIMUM_TEMPERATURE,
     CONF_NORMAL_TEMPERATURE,
+    CONF_PRECOOLING,
+    CONF_PREHEATING,
     CONF_PRICE_SENSOR,
     CONF_ROOM_CORRECTION,
     CONF_ROOM_SENSOR,
@@ -73,6 +76,7 @@ TITLE = "Ecoforest ecoGEO"
 SECTION_ADVANCED = "advanced"
 SECTION_HOT_WATER = "hot_water"
 SECTION_HEATING_COOLING = "heating_cooling"
+SECTION_PREHEATING_PRECOOLING = "preheating_precooling"
 SECTION_OPERATING_MODE = "operating_mode"
 
 
@@ -161,11 +165,13 @@ def _function(fields: dict[Any, Any]) -> section:
 # as a condition cannot look inside one.
 PRICES = _filled(CONF_PRICE_SENSOR)
 WEATHER = _filled(CONF_WEATHER)
+ROOM_VALUE = _filled(CONF_ROOM_SENSOR)
 ROOM = (CONF_ROOM_SENSOR, CONF_ROOM_CORRECTION)
 SOURCES = (CONF_PRICE_SENSOR, CONF_WEATHER)
 SMART_SECTIONS = (
     SECTION_HOT_WATER,
     SECTION_HEATING_COOLING,
+    SECTION_PREHEATING_PRECOOLING,
     SECTION_OPERATING_MODE,
 )
 # An emptied field with a default goes back to it.
@@ -174,9 +180,9 @@ OPTIONS_SCHEMA = probatio.Schema(
         **_heading("thermostat"),
         # No default, so the sensor can be taken away again.
         Optional(CONF_ROOM_SENSOR): ROOM_SENSOR,
-        Optional(
-            CONF_ROOM_CORRECTION, default=0, visible=_filled(CONF_ROOM_SENSOR)
-        ): _number(-5, 5, 0.1),
+        Optional(CONF_ROOM_CORRECTION, default=0, visible=ROOM_VALUE): _number(
+            -5, 5, 0.1
+        ),
         **_heading("smart_control"),
         Optional(CONF_PRICE_SENSOR): EntitySelector(
             EntitySelectorConfig(
@@ -212,6 +218,14 @@ OPTIONS_SCHEMA = probatio.Schema(
                 ),
                 Optional(CONF_ALWAYS_HEAT_BELOW): _number(10, 30, 0.1),
                 Optional(CONF_ALWAYS_COOL_ABOVE): _number(10, 35, 0.1),
+            }
+        ),
+        Required(
+            SECTION_PREHEATING_PRECOOLING, visible=[PRICES, WEATHER, ROOM_VALUE]
+        ): _function(
+            {
+                Optional(CONF_PREHEATING, default=False): BooleanSelector(),
+                Optional(CONF_PRECOOLING, default=False): BooleanSelector(),
             }
         ),
         Required(SECTION_OPERATING_MODE, visible=WEATHER): _function(

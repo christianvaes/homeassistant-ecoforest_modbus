@@ -269,6 +269,7 @@ SMART: dict[str, Any] = {
         "minimum_temperature": 40,
     },
     "heating_cooling": {"insulation": "good", "always_heat_below": 19.5},
+    "preheating_precooling": {"preheating": True, "precooling": False},
     "operating_mode": {"cool_above": 24, "heat_below": 12},
 }
 SOURCES = {key: SMART[key] for key in ("price_sensor", "weather")}
@@ -276,6 +277,7 @@ STORED = {
     **SOURCES,
     **SMART["hot_water"],
     **SMART["heating_cooling"],
+    **SMART["preheating_precooling"],
     **SMART["operating_mode"],
 }
 
@@ -420,7 +422,11 @@ async def test_options_tell_what_is_wrong(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": error}
     assert loaded_entry.options == {}
-    assert _filled_in(result["data_schema"]) == {**room, **SMART, **change}
+    shown = {**room, **SMART, **change}
+    if not room:
+        # Preheating needs a room sensor, so its settings are not on the form.
+        shown["preheating_precooling"] = {}
+    assert _filled_in(result["data_schema"]) == shown
 
 
 @pytest.mark.usefixtures("sources")

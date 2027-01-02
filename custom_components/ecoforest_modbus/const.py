@@ -22,6 +22,8 @@ CONF_ALWAYS_HEAT_BELOW = "always_heat_below"
 CONF_ALWAYS_COOL_ABOVE = "always_cool_above"
 CONF_COOL_ABOVE = "cool_above"
 CONF_HEAT_BELOW = "heat_below"
+CONF_PREHEATING = "preheating"
+CONF_PRECOOLING = "precooling"
 
 HOT_WATER_BY_PRICE = "hot_water_by_price"
 HEATING_BY_PRICE = "heating_by_price"

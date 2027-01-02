@@ -225,6 +225,14 @@
               "always_cool_above": "Refrigerar siempre por encima de"
             }
           },
+          "preheating_precooling": {
+            "name": "Precalentamiento y preenfriamiento",
+            "description": "Calienta o enfría un poco más la vivienda cuando la electricidad es barata. Solo funciona si la calefacción o la refrigeración según el precio está activada, con un th-Touch o el termostato de esta integración. Con un th-Touch no ocurre nada los primeros días, porque primero tiene que aprender.",
+            "data": {
+              "preheating": "Precalentamiento",
+              "precooling": "Preenfriamiento"
+            }
+          },
           "operating_mode": {
             "name": "Modo según el tiempo",
             "description": "Elige cada noche el modo calefacción o refrigeración según la previsión del tiempo. Si se cumplen los dos límites, gana la calefacción.",

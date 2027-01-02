@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Mapping
 from datetime import timedelta
 import math
+from statistics import fmean
 from typing import Any
 
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, UnitOfTemperature
@@ -19,6 +21,9 @@ SENSOR_MAX_AGE = timedelta(hours=2)
 
 A Z-Wave sensor may only report once an hour.
 """
+
+ROOM_VALUES = 15
+"""The average is over this many room values, one per minute."""
 
 
 def room_temperature(hass: HomeAssistant, options: Mapping[str, Any]) -> float | None:
@@ -39,3 +44,25 @@ def room_temperature(hass: HomeAssistant, options: Mapping[str, Any]) -> float |
         value, unit, UnitOfTemperature.CELSIUS
     )
     return celsius + float(options.get(CONF_ROOM_CORRECTION, 0.0))
+
+
+class RoomAverage:
+    """The average of the last room values, one per minute.
+
+    A sensor moves by 0.1 or 0.2 °C on its own, as much as the dead band of the
+    thermostat.
+    """
+
+    def __init__(self) -> None:
+        """Start without a value."""
+        self._values: deque[float | None] = deque(maxlen=ROOM_VALUES)
+
+    def add(self, value: float | None) -> None:
+        """Add the value of this minute, ``None`` when there is none."""
+        self._values.append(value)
+
+    @property
+    def mean(self) -> float | None:
+        """The average, ``None`` without any value."""
+        values = [value for value in self._values if value is not None]
+        return fmean(values) if values else None

@@ -6,16 +6,17 @@ the heating curve of the heat pump, or its fixed heating or cooling supply.
 
 The heat pump has no time limit on a bus demand, so the thermostat sets it
 back to 0 whenever it goes away. It needs BMS remote control on.
+
+It also gives the demand for preheating and precooling of smart control, also
+while the thermostat itself is off.
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections import deque
 from datetime import datetime, timedelta
 import logging
 import math
-from statistics import fmean
 from typing import Any, cast, override
 
 from homeassistant.components.climate import (
@@ -70,7 +71,7 @@ from .ecoforest import (
     encode,
 )
 from .entity import EcoforestEntity
-from .room import SENSOR_MAX_AGE, room_temperature
+from .room import SENSOR_MAX_AGE, RoomAverage, room_temperature
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,11 +94,6 @@ The same as the th-Touch. For cooling it is the other way round.
 
 DECIDE_INTERVAL = timedelta(seconds=60)
 """How often the room temperature is read and a decision is made."""
-ROOM_VALUES = 15
-"""The thermostat decides on the average of this many room values.
-
-A sensor moves by 0.1 or 0.2 °C on its own, as much as the dead band.
-"""
 START_GRACE = SENSOR_MAX_AGE
 """How long after the start the thermostat waits for a first room value."""
 
@@ -141,11 +137,12 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         self._target = DEFAULT_TARGET
         self._held = Demand.NONE
         """The demand the dead band keeps, also over a restart."""
-        self._season = coordinator.data.season
+        self._extra = Demand.NONE
+        """The same for preheating or precooling, not kept over a restart."""
+        self._urgent = _urgent(coordinator.data)
         self._started = dt_util.utcnow()
         self._sensor_seen = False
-        self._rooms: deque[float | None] = deque(maxlen=ROOM_VALUES)
-        """The last room values, ``None`` for a minute without one."""
+        self._rooms = RoomAverage()
         self._wanted: Demand | None = None
         """The demand of the last decision, ``None`` before the first."""
         self._start: CurveStart | None = None
@@ -169,6 +166,8 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
             self._on = stored["on"]
             self._target = stored["target"]
             self._held = stored["demand"]
+        if (control := self.coordinator.smart_control) is not None:
+            control.thermostat = self
         self.async_on_remove(
             async_track_state_change_event(
                 self.hass, [self._sensor], self._on_room_value
@@ -183,6 +182,8 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
     async def async_will_remove_from_hass(self) -> None:
         """Set the demand back to 0. The heat pump would keep it forever."""
         self._removing = True
+        if (control := self.coordinator.smart_control) is not None:
+            control.thermostat = None
         if self._task is not None:
             # Let a running write finish, so it cannot land after the 0.
             await asyncio.gather(self._task, return_exceptions=True)
@@ -229,6 +230,10 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         """
         if self.hvac_mode is HVACMode.OFF:
             return HVACAction.OFF
+        return self._action_for_demand()
+
+    def _action_for_demand(self) -> HVACAction:
+        """Return what the heat pump does for the demand, also while this is off."""
         reading = self.coordinator.data
         if reading.bus_demand != self._wanted:
             return HVACAction.IDLE
@@ -241,6 +246,30 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         if self._wanted is Demand.COOL and reading.activity is Activity.COOLING:
             return HVACAction.COOLING
         return HVACAction.IDLE
+
+    @property
+    def own_target(self) -> float | None:
+        """The target for preheating to go past, ``None`` while this is off."""
+        return None if self.hvac_mode is HVACMode.OFF else self._target
+
+    @property
+    def room_average(self) -> float | None:
+        """The average room temperature of the last 15 minutes."""
+        return self._rooms.mean
+
+    @property
+    def asks_itself(self) -> bool:
+        """True while the thermostat asks, without preheating or precooling."""
+        return self._held != Demand.NONE
+
+    @property
+    def gives_extra(self) -> bool:
+        """True while the heat pump only works for preheating or precooling."""
+        return (
+            self._extra is not Demand.NONE
+            and not self.asks_itself
+            and self._action_for_demand() is not HVACAction.IDLE
+        )
 
     @property
     def native_current_temperature(self) -> float | None:
@@ -292,10 +321,8 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
     @override
     def _handle_coordinator_update(self) -> None:
         super()._handle_coordinator_update()
-        season = self.coordinator.data.season
-        if season is not self._season:
-            # A new or unknown season can end or start the demand: act at once.
-            self._season = season
+        if (urgent := _urgent(self.coordinator.data)) != self._urgent:
+            self._urgent = urgent
             self._decide()
 
     @callback
@@ -304,36 +331,49 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
 
     @callback
     def _on_timer(self, now: datetime) -> None:
-        self._rooms.append(self._room())
+        self._rooms.add(self._room())
         self._decide()
 
     def _room(self) -> float | None:
         """Return the room temperature in °C with the correction, if usable."""
         return room_temperature(self.hass, self.coordinator.config_entry.options)
 
-    def _wanted_demand(self) -> Demand | None:
-        """Decide the demand, ``None`` while it is too early to decide."""
-        mode = self.hvac_mode
-        if mode is HVACMode.OFF:
-            return Demand.NONE
-        rooms = [room for room in self._rooms if room is not None]
-        if not rooms:
+    def _wanted_demands(self) -> tuple[Demand, Demand] | None:
+        """Decide the demand of the thermostat and the one for preheating.
+
+        ``None`` while it is too early to decide.
+        """
+        control = self.coordinator.smart_control
+        targets = self.own_target, None if control is None else control.extra_target
+        if targets == (None, None):
+            return Demand.NONE, Demand.NONE
+        if (room := self._rooms.mean) is None:
             if self._sensor_seen or dt_util.utcnow() - self._started >= START_GRACE:
                 self._warn(
                     "room",
                     "No usable value from %s, so there is no demand",
                     self._sensor,
                 )
-                return Demand.NONE
+                return Demand.NONE, Demand.NONE
             return None
         self._sensor_seen = True
         self._warned.discard("room")
-        demand, short = Demand.HEAT, round(self._target - fmean(rooms), 2)
-        if mode is HVACMode.COOL:
+        own, extra = targets
+        return (
+            self._demand_for(own, room, self._held),
+            self._demand_for(extra, room, self._extra),
+        )
+
+    def _demand_for(self, target: float | None, room: float, held: Demand) -> Demand:
+        """Decide the demand for one target, with the dead band."""
+        if target is None:
+            return Demand.NONE
+        demand, short = Demand.HEAT, round(target - room, 2)
+        if self.coordinator.data.season is Season.SUMMER:
             demand, short = Demand.COOL, -short
         if short >= HYSTERESIS:
             return demand
-        return demand if short > 0 and self._held == demand else Demand.NONE
+        return demand if short > 0 and held == demand else Demand.NONE
 
     @callback
     def _decide(self) -> None:
@@ -341,16 +381,18 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         if self._removing:
             return
         reading = self.coordinator.data
-        wanted = self._wanted_demand()
-        if wanted is not None:
-            self._wanted = wanted
+        demands = self._wanted_demands()
+        if demands is not None:
+            own, extra = demands
+            self._wanted = extra if own is Demand.NONE else own
             if reading.season is not None:
                 # An unknown season stops the demand but does not forget it.
-                self._held = wanted
+                self._held, self._extra = own, extra
         if self._wanted is Demand.NONE and reading.bus_demand == Demand.NONE:
             # No demand wanted and none held: the last one has ended.
             self._start = None
-        if not self._on:
+        control = self.coordinator.smart_control
+        if not self._on and not (control and control.can_give_extra):
             # Nothing left for the user to repair.
             ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
             self._warned.discard("refused")
@@ -391,6 +433,14 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         wanted = self._wanted or Demand.NONE
         if wanted is Demand.NONE:
             return _no_demand()
+        if (
+            not self._on
+            and reading.bus_demand == wanted
+            and (wanted is Demand.COOL or self._start is not None)
+        ):
+            # The th-Touch writes the supply too, so next to it the supply is only
+            # written at the start of a demand.
+            return [(BUS_DEMAND, wanted)]
         if wanted is Demand.COOL:
             target, supply = BUS_COOLING_SUPPLY, reading.cooling_fixed_supply
         elif not reading.layout.heating_curve:
@@ -466,6 +516,15 @@ class EcoforestThermostat(EcoforestEntity, ClimateEntity, RestoreEntity):
         if key not in self._warned:
             self._warned.add(key)
             _LOGGER.warning(message, *args)
+
+
+def _urgent(reading: Reading) -> tuple[Season | None, bool, bool]:
+    """Return the values that cannot wait for the timer when they change.
+
+    A new or unknown season can end or start the demand, and preheating takes over
+    when the th-Touch stops.
+    """
+    return reading.season, reading.th_touch_asks_heat, reading.th_touch_asks_cooling
 
 
 def _no_demand() -> list[tuple[Register, SettingValue]]:

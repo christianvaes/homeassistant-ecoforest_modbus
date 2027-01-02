@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from enum import StrEnum
+import math
 
 HOUR = timedelta(hours=1)
 
@@ -78,6 +79,23 @@ def hours_of_day(day: date, zone: tzinfo) -> list[datetime]:
 def cheapest_hours(prices: Mapping[datetime, float], count: int) -> Hours:
     """Return the ``count`` cheapest hours, the earliest first at the same price."""
     return frozenset(sorted(prices, key=lambda hour: (prices[hour], hour))[:count])
+
+
+def savings(prices: Mapping[datetime, float], allowed: Hours) -> dict[datetime, float]:
+    """Return how much cheaper each hour is than the allowed hours after it.
+
+    As a share of their mean: 0.05 is 5 percent cheaper. Only for the hours that
+    are cheaper. The size of the mean counts, as prices can be negative.
+    """
+    found = {}
+    later: list[float] = []
+    for hour in sorted(allowed, reverse=True):
+        mean = sum(later) / len(later) if later else prices[hour]
+        if (less := mean - prices[hour]) > 0:
+            # Rounded, so exactly 5 percent counts.
+            found[hour] = round(less / abs(mean), 6) if mean else math.inf
+        later.append(prices[hour])
+    return found
 
 
 def blocks(hours: Hours) -> list[tuple[datetime, datetime]]:

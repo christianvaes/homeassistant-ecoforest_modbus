@@ -57,12 +57,16 @@ Modbus has no password, so never make the gateway reachable from the internet.
 
 ## Installation
 
+<!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=christianvaes&repository=homeassistant-ecoforest_modbus&category=integration)
 
-Install *Ecoforest Modbus* from the Marketplace. The setup asks for the IP
-address of the gateway. Leave the advanced settings as they are, unless you
-changed the port on the gateway or the Modbus address on the heat pump. You can
-also choose a room sensor there for the [thermostat](#thermostat).
+Install *Ecoforest Modbus* from the Marketplace.
+<!-- ha-marketplace:exclude-end -->
+
+The setup asks for the IP address of the gateway. Leave the advanced settings as
+they are, unless you changed the port on the gateway or the Modbus address on the
+heat pump. You can also choose a room sensor there for the
+[thermostat](#thermostat).
 
 If you closed the setup, start it again here:
 
@@ -159,12 +163,14 @@ The thermostat appears once you choose a room sensor. To set it up:
 3. Open the thermostat on the device page, turn it on and choose a temperature.
    The heat pump can take a few minutes to start.
 
-When the thermostat is off, it does nothing. A wired thermostat keeps working.
+When the thermostat is off, it only works for
+[preheating and precooling](#preheating-and-precooling), if you use that. A wired
+thermostat keeps working.
 
 Good to know:
 
-- If Home Assistant stops while the thermostat is heating or cooling, the heat
-  pump keeps going until Home Assistant is back.
+- If Home Assistant stops while the thermostat is (pre)heating or (pre)cooling, the
+  heat pump keeps going until Home Assistant is back.
 - The thermostat decides on the average room temperature of the last 15 minutes,
   so the heat pump does not turn on and off for every small change.
 - The thermostat stops when the room sensor is unavailable for 15 minutes or sends
@@ -226,7 +232,8 @@ half an hour.
 You can find the YAML for two dashboard cards in my
 [blog post about smart control](https://cvaes.nl/blog/smart-heat-pump-control-by-energy-price-and-weather-in-home-assistant).
 They show the schedule and when the heat pump ran. The switches have the schedule in
-the attributes `schedule` and `blocks`.
+the attributes `schedule` and `blocks`, and for the extra hours in `preheat_schedule`,
+`preheat_blocks`, `precool_schedule` and `precool_blocks`.
 
 Some things to keep in mind:
 
@@ -236,6 +243,28 @@ Some things to keep in mind:
   it's running again.
 - Keep the legionella program of the heat pump on if you use a low minimum temperature
   for hot water.
+
+### Preheating and precooling
+
+The heat pump can heat or cool your home a little extra when electricity is cheap, so
+it runs less when it's expensive. It goes 0.4 °C past the temperature where your
+thermostat stops. This is 0.6 °C when the price is much lower, or when tomorrow will be
+much colder (preheating) or warmer (precooling).
+
+To set it up:
+
+1. Turn on *BMS remote control* on the heat pump and choose a room sensor, as for the
+   [thermostat](#thermostat).
+2. Turn on *Heating by price* and/or *Cooling by price*.
+3. Turn on *Preheating* and/or *Precooling* in the settings. You only see them after
+   you choose a price sensor, a weather source and a room sensor.
+
+It works with a th-Touch and with the thermostat of this integration. With a th-Touch,
+nothing happens the first few days. It first has to learn at which room temperature the
+th-Touch stops heating or cooling. You can see this temperature in the attributes
+`preheat_learned` and `precool_learned` of the switches.
+
+Use a price sensor that includes taxes, otherwise it runs too often.
 
 ## Energy dashboard
 
@@ -249,9 +278,8 @@ sum*. Then add that sensor to the Energy dashboard as an individual device.
   heating group (DG1). The extra groups SG2 to SG4 are not supported.
 - The room temperature of a th-Touch cannot be read, so the thermostat of this
   integration needs its own room sensor.
-- A th-Touch can overwrite the supply temperature set by the thermostat of this
-  integration, even when the th-Touch does not ask for heat. The supply
-  temperature can then differ from the heating curve.
+- A th-Touch can overwrite the supply temperature set by this integration, so it can
+  differ from the heating curve.
 
 ## Troubleshooting
 

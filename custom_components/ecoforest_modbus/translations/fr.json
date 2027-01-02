@@ -225,6 +225,14 @@
               "always_cool_above": "Toujours refroidir au-dessus de"
             }
           },
+          "preheating_precooling": {
+            "name": "Préchauffage et prérefroidissement",
+            "description": "Chauffe ou refroidit un peu plus votre logement quand l'électricité est bon marché. Fonctionne uniquement si le chauffage ou le refroidissement selon le prix est activé, avec un th-Touch ou le thermostat de cette intégration. Avec un th-Touch, rien ne se passe les premiers jours, le temps de l'apprentissage.",
+            "data": {
+              "preheating": "Préchauffage",
+              "precooling": "Prérefroidissement"
+            }
+          },
           "operating_mode": {
             "name": "Mode selon la météo",
             "description": "Choisit chaque nuit le mode chauffage ou refroidissement selon les prévisions météo. Si les deux limites sont atteintes, le chauffage l'emporte.",
