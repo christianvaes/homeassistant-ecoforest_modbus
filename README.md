@@ -20,6 +20,8 @@ locally over Modbus.
   a room sensor of your choice.
 - **Smart control**: heat, cool and make hot water in the cheapest hours of the
   day, and switch between heating and cooling by the weather.
+- **Preheating and precooling**: heat or cool your home a little extra when
+  electricity is cheap, so the heat pump runs less when it's expensive.
 - **Temperatures**: follow the outdoor, supply, return, hot water and brine
   temperatures, and the heating pressure.
 - **Status**: see whether the heat pump is heating, making hot water, cooling or
