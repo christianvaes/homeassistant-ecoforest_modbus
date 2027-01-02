@@ -83,7 +83,7 @@ The values update every 5 seconds.
 | Power consumption | Electricity the heat pump uses, in W |
 | Heat output / cooling output | Heat or cooling the heat pump delivers, in W |
 | Current heating efficiency (COP) / cooling efficiency (EER) | Efficiency now. A COP of 5 means 5 kW of heat from 1 kW of electricity |
-| Yearly efficiency (SPF) | Efficiency over the year, of heating and cooling combined |
+| Yearly efficiency (SPF) | Heating and cooling combined, calculated over the last 12 months |
 | Compressor speed | In rpm, 0 when the compressor is off |
 | Activity | Idle, Heating, Hot water, Cooling or Defrosting |
 | Alarm | On when the heat pump has an alarm |

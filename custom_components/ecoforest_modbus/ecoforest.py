@@ -543,6 +543,11 @@ def _firmware(parts: list[int]) -> str:
     return ".".join(str(part) for part in parts)
 
 
+def _yearly_efficiency(heat: int, cooling: int, electricity: int) -> float | None:
+    """Calculate the SPF, as the heat pump only shows its own on the display."""
+    return round((heat + cooling) / electricity, 1) if electricity else None
+
+
 async def _async_holding(unit: ModbusUnit, first: int, last: int) -> dict[int, int]:
     """Read one block of holding registers, keyed by address."""
     values = await unit.read_holding_registers(first, last - first + 1)
@@ -579,6 +584,10 @@ async def async_read(unit: ModbusUnit) -> Reading:
     coils = await _async_coils(unit, *COIL_BLOCK)
 
     summer = coils[127]
+    # The last 12 months, one register per month.
+    heat = sum(holding[a] for a in range(5144, 5156))
+    cooling = sum(holding[a] for a in range(5156, 5168))
+    electricity = sum(holding[a] for a in range(5168, 5180))
     alarm_cause, active_alarms = _alarms(coils)
     return Reading(
         source_out_temperature=_temperature(holding[1]),
@@ -603,11 +612,11 @@ async def async_read(unit: ModbusUnit) -> Reading:
         compressor_hours=holding[5081] * 1000 + holding[5080],
         power_consumption=holding[5082],
         heat_output=holding[5083],
-        heat_last_12_months=sum(holding[a] for a in range(5144, 5156)),
-        cooling_last_12_months=sum(holding[a] for a in range(5156, 5168)),
-        electricity_last_12_months=sum(holding[a] for a in range(5168, 5180)),
+        heat_last_12_months=heat,
+        cooling_last_12_months=cooling,
+        electricity_last_12_months=electricity,
         cooling_output=holding[5185],
-        seasonal_performance_factor=_ratio(holding[5187]),
+        seasonal_performance_factor=_yearly_efficiency(heat, cooling, electricity),
         compressor_starts=holding[5282] * 10000 + holding[5281],
         firmware=_firmware([holding[FIRMWARE_ADDRESS + i] for i in range(3)]),
         # Coil 50 is 1 while there is no alarm.

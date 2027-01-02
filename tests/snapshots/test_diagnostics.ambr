@@ -56,7 +56,7 @@
       'power_consumption': 1400,
       'return_temperature': 22.0,
       'season': <Season.WINTER: 'winter'>,
-      'seasonal_performance_factor': 5.1,
+      'seasonal_performance_factor': 5.2,
       'source_in_temperature': 3.0,
       'source_out_temperature': -0.3,
       'source_pressure': 1.4,

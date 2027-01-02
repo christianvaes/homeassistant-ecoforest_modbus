@@ -71,7 +71,7 @@ async def test_reading_matches_the_capture(heat_pump: MockModbusUnit) -> None:
     assert reading.cooling_output == 0
     assert reading.cop == 6.1
     assert reading.eer is None
-    assert reading.seasonal_performance_factor == 5.1
+    assert reading.seasonal_performance_factor == 5.2
     assert reading.compressor_speed == 3472
     assert reading.compressor_hours == 8569
     assert reading.compressor_starts == 6617
@@ -105,6 +105,24 @@ async def test_a_poll_is_the_same_six_requests(heat_pump: MockModbusUnit) -> Non
         ReadEvent("holding", 5277, 11),
         ReadEvent("coil", 1, 163),
     ]
+
+
+async def test_yearly_efficiency_ignores_the_alarm_log(
+    heat_pump: MockModbusUnit,
+) -> None:
+    """Register 5187 is the minute of the alarm shown in the alarm log."""
+    heat_pump.holding[5187] = 4
+
+    assert (await async_read(heat_pump)).seasonal_performance_factor == 5.2
+
+
+async def test_no_yearly_efficiency_without_electricity(
+    heat_pump: MockModbusUnit,
+) -> None:
+    for address in range(5168, 5180):
+        heat_pump.holding[address] = 0
+
+    assert (await async_read(heat_pump)).seasonal_performance_factor is None
 
 
 @pytest.mark.parametrize("absent", [-99.9, -999.9])

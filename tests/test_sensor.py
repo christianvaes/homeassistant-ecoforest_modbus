@@ -30,7 +30,7 @@ EXPECTED = {
     "cooling_output": "0",
     "current_heating_efficiency_cop": "6.1",
     "current_cooling_efficiency_eer": STATE_UNKNOWN,
-    "yearly_efficiency_spf": "5.1",
+    "yearly_efficiency_spf": "5.2",
     "compressor_speed": "3472",
     "activity": "heating",
     "alarm_cause": "none",
