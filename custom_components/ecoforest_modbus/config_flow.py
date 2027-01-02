@@ -46,6 +46,7 @@ from .const import (
     CONF_CHEAPEST_HOURS,
     CONF_CONNECTION_TYPE,
     CONF_COOL_ABOVE,
+    CONF_DELAY,
     CONF_HEAT_BELOW,
     CONF_INSULATION,
     CONF_MINIMUM_TEMPERATURE,
@@ -153,42 +154,50 @@ def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
                 CONF_SERIAL_PORT,
                 visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
             ): _serial_port_selector(),
+            Required(
+                CONF_PORT,
+                default=DEFAULT_PORT,
+                visible=_not_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): _whole_number(1, 65535),
+            Optional(
+                CONF_BAUDRATE,
+                default=19200,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): _whole_number(1200, 1000000),
+            Optional(
+                CONF_STOPBITS,
+                default=2,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): probatio.All(_whole_number(1, 2), probatio.Coerce(int)),
+            Optional(
+                CONF_BYTESIZE,
+                default=8,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): probatio.All(_whole_number(7, 8), probatio.Coerce(int)),
+            Optional(
+                CONF_PARITY,
+                default="N",
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=["N", "E", "O"],
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            Optional(
+                CONF_DELAY,
+                default=5,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): probatio.All(
+                _whole_number(0, 60),
+                probatio.Coerce(float),
+            ),
             Required(SECTION_ADVANCED): section(
                 probatio.Schema(
                     {
-                        Required(
-                            CONF_PORT,
-                            default=DEFAULT_PORT,
-                            visible=_not_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
-                        ): _whole_number(1, 65535),
                         probatio.Required(
                             CONF_UNIT_ID, default=DEFAULT_UNIT_ID
                         ): _whole_number(1, 247),
-                        Optional(
-                            CONF_BAUDRATE,
-                            default=19200,
-                            visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
-                        ): _whole_number(1200, 1000000),
-                        Optional(
-                            CONF_STOPBITS,
-                            default=2,
-                            visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
-                        ): probatio.All(_whole_number(1, 2), probatio.Coerce(int)),
-                        Optional(
-                            CONF_BYTESIZE,
-                            default=8,
-                            visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
-                        ): probatio.All(_whole_number(7, 8), probatio.Coerce(int)),
-                        Optional(
-                            CONF_PARITY,
-                            default="N",
-                            visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
-                        ): SelectSelector(
-                            SelectSelectorConfig(
-                                options=["N", "E", "O"],
-                                mode=SelectSelectorMode.DROPDOWN,
-                            )
-                        ),
                         **more,
                     }
                 ),
@@ -365,15 +374,16 @@ def _entry_data(user_input: dict[str, Any]) -> dict[str, Any]:
         return {
             CONF_CONNECTION_TYPE: CONNECTION_SERIAL,
             CONF_SERIAL_PORT: user_input[CONF_SERIAL_PORT].strip(),
-            CONF_BAUDRATE: advanced.get(CONF_BAUDRATE, 19200),
-            CONF_STOPBITS: advanced.get(CONF_STOPBITS, 2),
-            CONF_BYTESIZE: advanced.get(CONF_BYTESIZE, 8),
-            CONF_PARITY: advanced.get(CONF_PARITY, "N"),
+            CONF_BAUDRATE: user_input.get(CONF_BAUDRATE, 19200),
+            CONF_STOPBITS: user_input.get(CONF_STOPBITS, 2),
+            CONF_BYTESIZE: user_input.get(CONF_BYTESIZE, 8),
+            CONF_PARITY: user_input.get(CONF_PARITY, "N"),
+            CONF_DELAY: user_input.get(CONF_DELAY, 5),
             CONF_UNIT_ID: advanced[CONF_UNIT_ID],
         }
     return {
         CONF_HOST: user_input[CONF_HOST].strip(),
-        CONF_PORT: advanced[CONF_PORT],
+        CONF_PORT: user_input.get(CONF_PORT, advanced.get(CONF_PORT, DEFAULT_PORT)),
         CONF_UNIT_ID: advanced[CONF_UNIT_ID],
     }
 
@@ -384,19 +394,20 @@ def _form_values(data: dict[str, Any]) -> dict[str, Any]:
         return {
             CONF_CONNECTION_TYPE: CONNECTION_SERIAL,
             CONF_SERIAL_PORT: data[CONF_SERIAL_PORT],
+            CONF_BAUDRATE: data.get(CONF_BAUDRATE, 19200),
+            CONF_STOPBITS: data.get(CONF_STOPBITS, 2),
+            CONF_BYTESIZE: data.get(CONF_BYTESIZE, 8),
+            CONF_PARITY: data.get(CONF_PARITY, "N"),
+            CONF_DELAY: data.get(CONF_DELAY, 5),
             SECTION_ADVANCED: {
-                CONF_BAUDRATE: data.get(CONF_BAUDRATE, 19200),
-                CONF_STOPBITS: data.get(CONF_STOPBITS, 2),
-                CONF_BYTESIZE: data.get(CONF_BYTESIZE, 8),
-                CONF_PARITY: data.get(CONF_PARITY, "N"),
                 CONF_UNIT_ID: data[CONF_UNIT_ID],
             },
         }
     return {
         CONF_CONNECTION_TYPE: CONNECTION_GATEWAY,
         CONF_HOST: data[CONF_HOST],
+        CONF_PORT: data[CONF_PORT],
         SECTION_ADVANCED: {
-            CONF_PORT: data[CONF_PORT],
             CONF_UNIT_ID: data[CONF_UNIT_ID],
         },
     }
@@ -419,6 +430,8 @@ async def _async_check(hass: HomeAssistant, data: dict[str, Any]) -> str | None:
     try:
         async with async_get_temporary_unit(hass, params, data[CONF_UNIT_ID]) as unit:
             unit.require_timeout(REQUEST_TIMEOUT)
+            if serial_port:
+                unit.require_connect_delay(data.get(CONF_DELAY, 5))
             await async_probe(unit)
     except NotEcoforestError:
         return "not_ecoforest"

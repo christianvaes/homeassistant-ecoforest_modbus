@@ -14,25 +14,26 @@
         "data": {
           "connection_type": "Verbindungstyp",
           "host": "IP-Adresse des Gateways",
-          "serial_port": "Serielle Schnittstelle"
+          "serial_port": "Serielle Schnittstelle",
+          "port": "Port",
+          "baudrate": "Baudrate",
+          "bytesize": "Datenbits",
+          "delay": "Verbindungswartezeit (Sekunden)",
+          "parity": "Parität",
+          "stopbits": "Stoppbits"
         },
         "data_description": {
           "host": "Die Adresse des RS485-Ethernet-Gateways, das an die Wärmepumpe angeschlossen ist.",
-          "serial_port": "Wähle ein serielles Gerät unter /dev/serial/by-id."
+          "serial_port": "Wähle ein serielles Gerät unter /dev/serial/by-id.",
+          "port": "Der am Gateway eingestellte TCP-Port."
         },
         "description": "Ändere die Adresse, wenn das Gateway eine neue bekommen hat.",
         "sections": {
           "advanced": {
             "data": {
-              "baudrate": "Baudrate",
-              "bytesize": "Datenbits",
-              "parity": "Parität",
-              "port": "Port",
-              "stopbits": "Stoppbits",
               "unit_id": "Modbus-Adresse"
             },
             "data_description": {
-              "port": "Der am Gateway eingestellte TCP-Port.",
               "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe."
             },
             "name": "Erweitert"
@@ -44,26 +45,27 @@
         "data": {
           "connection_type": "Verbindungstyp",
           "host": "IP-Adresse des Gateways",
-          "serial_port": "Serielle Schnittstelle"
+          "serial_port": "Serielle Schnittstelle",
+          "port": "Port",
+          "baudrate": "Baudrate",
+          "bytesize": "Datenbits",
+          "delay": "Verbindungswartezeit (Sekunden)",
+          "parity": "Parität",
+          "stopbits": "Stoppbits"
         },
         "data_description": {
           "host": "Die Adresse des RS485-Ethernet-Gateways, das an die Wärmepumpe angeschlossen ist. Du findest sie in deinem Router.",
-          "serial_port": "Wähle ein serielles Gerät unter /dev/serial/by-id."
+          "serial_port": "Wähle ein serielles Gerät unter /dev/serial/by-id.",
+          "port": "Der am Gateway eingestellte TCP-Port."
         },
         "description": "Die Wärmepumpe wird über ein RS485-Ethernet-Gateway am BMS-Anschluss ausgelesen.",
         "sections": {
           "advanced": {
             "data": {
-              "baudrate": "Baudrate",
-              "bytesize": "Datenbits",
-              "parity": "Parität",
-              "port": "Port",
               "room_sensor": "Raumsensor für den Thermostat",
-              "stopbits": "Stoppbits",
               "unit_id": "Modbus-Adresse"
             },
             "data_description": {
-              "port": "Der am Gateway eingestellte TCP-Port.",
               "room_sensor": "Nur wenn du Home Assistant als Thermostat der Wärmepumpe nutzen möchtest. Du kannst ihn auch später wählen.",
               "unit_id": "Die Adresse im BMS-Menü der Wärmepumpe."
             },

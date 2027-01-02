@@ -14,25 +14,26 @@
         "data": {
           "connection_type": "Connection type",
           "host": "IP address of the gateway",
-          "serial_port": "Serial port"
+          "serial_port": "Serial port",
+          "port": "Port",
+          "baudrate": "Baud rate",
+          "bytesize": "Data bits",
+          "delay": "Connection delay (seconds)",
+          "parity": "Parity",
+          "stopbits": "Stop bits"
         },
         "data_description": {
           "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump.",
-          "serial_port": "Choose a serial device from /dev/serial/by-id."
+          "serial_port": "Choose a serial device from /dev/serial/by-id.",
+          "port": "The TCP port set on the gateway."
         },
         "description": "Change the address when the gateway got a new one.",
         "sections": {
           "advanced": {
             "data": {
-              "baudrate": "Baud rate",
-              "bytesize": "Data bits",
-              "parity": "Parity",
-              "port": "Port",
-              "stopbits": "Stop bits",
               "unit_id": "Modbus address"
             },
             "data_description": {
-              "port": "The TCP port set on the gateway.",
               "unit_id": "The address in the BMS menu of the heat pump."
             },
             "name": "Advanced"
@@ -44,26 +45,27 @@
         "data": {
           "connection_type": "Connection type",
           "host": "IP address of the gateway",
-          "serial_port": "Serial port"
+          "serial_port": "Serial port",
+          "port": "Port",
+          "baudrate": "Baud rate",
+          "bytesize": "Data bits",
+          "delay": "Connection delay (seconds)",
+          "parity": "Parity",
+          "stopbits": "Stop bits"
         },
         "data_description": {
           "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump. You find it in your router.",
-          "serial_port": "Choose a serial device from /dev/serial/by-id."
+          "serial_port": "Choose a serial device from /dev/serial/by-id.",
+          "port": "The TCP port set on the gateway."
         },
         "description": "The heat pump is read through an RS485 to Ethernet gateway on its BMS port.",
         "sections": {
           "advanced": {
             "data": {
-              "baudrate": "Baud rate",
-              "bytesize": "Data bits",
-              "parity": "Parity",
-              "port": "Port",
               "room_sensor": "Room sensor for the thermostat",
-              "stopbits": "Stop bits",
               "unit_id": "Modbus address"
             },
             "data_description": {
-              "port": "The TCP port set on the gateway.",
               "room_sensor": "Only when you want to use Home Assistant as the thermostat of the heat pump. You can also choose it later.",
               "unit_id": "The address in the BMS menu of the heat pump."
             },

@@ -13,6 +13,7 @@ CONF_BAUDRATE = "baudrate"
 CONF_STOPBITS = "stopbits"
 CONF_BYTESIZE = "bytesize"
 CONF_PARITY = "parity"
+CONF_DELAY = "delay"
 CONF_ROOM_SENSOR = "room_sensor"
 CONF_ROOM_CORRECTION = "room_correction"
 

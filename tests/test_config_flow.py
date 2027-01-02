@@ -12,7 +12,7 @@ from modbus_connection.mock import MockModbusUnit
 import pytest
 
 from homeassistant.config_entries import SOURCE_USER, ConfigFlowResult
-from homeassistant.const import CONF_HOST
+from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
@@ -28,6 +28,7 @@ from custom_components.ecoforest_modbus.const import (
     CONF_BAUDRATE,
     CONF_BYTESIZE,
     CONF_CONNECTION_TYPE,
+    CONF_DELAY,
     CONF_PARITY,
     CONF_ROOM_CORRECTION,
     CONF_ROOM_SENSOR,
@@ -43,7 +44,7 @@ from .conftest import ENTRY_DATA, HOST, USER_INPUT
 TEMPORARY_UNIT = (
     "custom_components.ecoforest_modbus.config_flow.async_get_temporary_unit"
 )
-NEW_INPUT = {"host": "192.0.2.20", "advanced": {"port": 4196, CONF_UNIT_ID: 20}}
+NEW_INPUT = {"host": "192.0.2.20", "port": 4196, "advanced": {CONF_UNIT_ID: 20}}
 NEW_DATA = {"host": "192.0.2.20", "port": 4196, CONF_UNIT_ID: 20}
 
 
@@ -77,11 +78,10 @@ async def test_connection_fields_have_visibility_conditions(
     assert fields[CONF_HOST][0].visible["operator"] == "not_eq"
     assert fields[CONF_SERIAL_PORT][0].visible["value"] == "serial"
 
-    advanced = fields["advanced"][1].schema.schema
-    advanced_fields = {str(key): key for key in advanced}
-    assert advanced_fields["port"].visible["value"] == "serial"
-    assert advanced_fields["port"].visible["operator"] == "not_eq"
-    assert advanced_fields[CONF_BAUDRATE].visible["value"] == "serial"
+    assert fields[CONF_PORT][0].visible["value"] == "serial"
+    assert fields[CONF_PORT][0].visible["operator"] == "not_eq"
+    assert fields[CONF_BAUDRATE][0].visible["value"] == "serial"
+    assert fields[CONF_DELAY][0].visible["value"] == "serial"
 
 
 async def test_user_adds_a_heat_pump(
@@ -105,11 +105,12 @@ async def test_user_can_add_a_serial_heat_pump(
     serial_input = {
         CONF_CONNECTION_TYPE: "serial",
         CONF_SERIAL_PORT: "/dev/serial/by-id/test-adapter",
+        CONF_BAUDRATE: 19200,
+        CONF_STOPBITS: 2,
+        CONF_BYTESIZE: 8,
+        CONF_PARITY: "N",
+        CONF_DELAY: 5,
         "advanced": {
-            CONF_BAUDRATE: 19200,
-            CONF_STOPBITS: 2,
-            CONF_BYTESIZE: 8,
-            CONF_PARITY: "N",
             CONF_UNIT_ID: DEFAULT_UNIT_ID,
         },
     }
@@ -124,6 +125,7 @@ async def test_user_can_add_a_serial_heat_pump(
         CONF_STOPBITS: 2,
         CONF_BYTESIZE: 8,
         CONF_PARITY: "N",
+        CONF_DELAY: 5,
         CONF_UNIT_ID: DEFAULT_UNIT_ID,
     }
 

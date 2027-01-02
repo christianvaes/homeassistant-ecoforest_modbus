@@ -14,25 +14,26 @@
         "data": {
           "connection_type": "Type de connexion",
           "host": "Adresse IP de la passerelle",
-          "serial_port": "Port série"
+          "serial_port": "Port série",
+          "port": "Port",
+          "baudrate": "Débit en bauds",
+          "bytesize": "Bits de données",
+          "delay": "Délai de connexion (secondes)",
+          "parity": "Parité",
+          "stopbits": "Bits d'arrêt"
         },
         "data_description": {
           "host": "L'adresse de la passerelle RS485 vers Ethernet reliée à la pompe à chaleur.",
-          "serial_port": "Choisissez un appareil série dans /dev/serial/by-id."
+          "serial_port": "Choisissez un appareil série dans /dev/serial/by-id.",
+          "port": "Le port TCP réglé sur la passerelle."
         },
         "description": "Modifiez l'adresse si la passerelle en a reçu une nouvelle.",
         "sections": {
           "advanced": {
             "data": {
-              "baudrate": "Débit en bauds",
-              "bytesize": "Bits de données",
-              "parity": "Parité",
-              "port": "Port",
-              "stopbits": "Bits d'arrêt",
               "unit_id": "Adresse Modbus"
             },
             "data_description": {
-              "port": "Le port TCP réglé sur la passerelle.",
               "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur."
             },
             "name": "Avancé"
@@ -44,26 +45,27 @@
         "data": {
           "connection_type": "Type de connexion",
           "host": "Adresse IP de la passerelle",
-          "serial_port": "Port série"
+          "serial_port": "Port série",
+          "port": "Port",
+          "baudrate": "Débit en bauds",
+          "bytesize": "Bits de données",
+          "delay": "Délai de connexion (secondes)",
+          "parity": "Parité",
+          "stopbits": "Bits d'arrêt"
         },
         "data_description": {
           "host": "L'adresse de la passerelle RS485 vers Ethernet reliée à la pompe à chaleur. Vous la trouvez dans votre routeur.",
-          "serial_port": "Choisissez un appareil série dans /dev/serial/by-id."
+          "serial_port": "Choisissez un appareil série dans /dev/serial/by-id.",
+          "port": "Le port TCP réglé sur la passerelle."
         },
         "description": "La pompe à chaleur est lue par une passerelle RS485 vers Ethernet sur son port BMS.",
         "sections": {
           "advanced": {
             "data": {
-              "baudrate": "Débit en bauds",
-              "bytesize": "Bits de données",
-              "parity": "Parité",
-              "port": "Port",
               "room_sensor": "Sonde d'ambiance pour le thermostat",
-              "stopbits": "Bits d'arrêt",
               "unit_id": "Adresse Modbus"
             },
             "data_description": {
-              "port": "Le port TCP réglé sur la passerelle.",
               "room_sensor": "Seulement si vous voulez utiliser Home Assistant comme thermostat de la pompe à chaleur. Vous pouvez aussi la choisir plus tard.",
               "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur."
             },

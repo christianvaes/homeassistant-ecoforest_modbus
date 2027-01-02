@@ -14,6 +14,7 @@ from homeassistant.helpers.event import async_track_entity_registry_updated_even
 from .const import (
     CONF_BAUDRATE,
     CONF_BYTESIZE,
+    CONF_DELAY,
     CONF_PARITY,
     CONF_PRICE_SENSOR,
     CONF_ROOM_SENSOR,
@@ -76,6 +77,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) ->
         raise ConfigEntryError(
             translation_domain=DOMAIN, translation_key="link_in_use"
         ) from err
+    if serial_port:
+        unit.require_connect_delay(entry.data.get(CONF_DELAY, 5))
     coordinator = EcoforestCoordinator(hass, entry, unit)
     # No answer raises ConfigEntryNotReady, so Home Assistant tries again later.
     await coordinator.async_config_entry_first_refresh()
