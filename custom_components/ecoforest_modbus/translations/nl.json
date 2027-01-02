@@ -4,6 +4,8 @@
       "already_configured": "Deze warmtepomp is al ingesteld."
     },
     "error": {
+      "host_required": "Vul het IP-adres van de gateway in.",
+      "serial_port_required": "Kies een seriële poort of vul er een in.",
       "cannot_connect": "Geen antwoord van de warmtepomp. Controleer het adres, of de gateway aan staat en de kabel tussen de gateway en de warmtepomp.",
       "link_in_use": "Een andere integratie gebruikt deze gateway al met andere instellingen.",
       "not_ecoforest": "Op dit adres antwoordt een apparaat, maar het is geen Ecoforest ecoGEO.",

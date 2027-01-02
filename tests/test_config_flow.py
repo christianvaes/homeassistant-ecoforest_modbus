@@ -46,6 +46,12 @@ TEMPORARY_UNIT = (
 )
 NEW_INPUT = {"host": "192.0.2.20", "port": 4196, "advanced": {CONF_UNIT_ID: 20}}
 NEW_DATA = {"host": "192.0.2.20", "port": 4196, CONF_UNIT_ID: 20}
+SERIAL_PORTS = "custom_components.ecoforest_modbus.config_flow._serial_ports"
+SERIAL_INPUT = {
+    CONF_CONNECTION_TYPE: "serial",
+    CONF_SERIAL_PORT: "/dev/serial/by-id/test-adapter",
+    "advanced": {CONF_UNIT_ID: DEFAULT_UNIT_ID},
+}
 
 
 @asynccontextmanager
@@ -318,6 +324,80 @@ async def test_reconfigure_refuses_the_address_of_another_entry(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
     assert loaded_entry.data == ENTRY_DATA
+
+
+async def test_reconfigure_from_serial_to_gateway_and_back(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    result = await loaded_entry.start_reconfigure_flow(hass)
+    await hass.config_entries.flow.async_configure(result["flow_id"], SERIAL_INPUT)
+    await hass.async_block_till_done()
+    assert loaded_entry.data[CONF_SERIAL_PORT] == SERIAL_INPUT[CONF_SERIAL_PORT]
+    assert CONF_HOST not in loaded_entry.data
+
+    result = await loaded_entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_CONNECTION_TYPE: "gateway", **USER_INPUT}
+    )
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reconfigure_successful"
+    assert loaded_entry.data == ENTRY_DATA
+
+
+async def test_a_serial_adapter_plugged_in_later_is_listed(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry
+) -> None:
+    for ports in ([], ["/dev/serial/by-id/new-adapter"]):
+        with patch(SERIAL_PORTS, return_value=ports):
+            user = await hass.config_entries.flow.async_init(
+                DOMAIN, context={"source": SOURCE_USER}
+            )
+            reconfigure = await loaded_entry.start_reconfigure_flow(hass)
+        for result in (user, reconfigure):
+            selector = result["data_schema"].schema[CONF_SERIAL_PORT]
+            assert selector.config["options"] == ports
+
+
+@pytest.mark.parametrize("blank", [None, "  "])
+@pytest.mark.parametrize(
+    ("good_input", "field", "error"),
+    [
+        (USER_INPUT, CONF_HOST, "host_required"),
+        (SERIAL_INPUT, CONF_SERIAL_PORT, "serial_port_required"),
+    ],
+)
+@pytest.mark.parametrize("reconfigure", [False, True])
+async def test_an_empty_address_can_be_corrected(
+    hass: HomeAssistant,
+    *,
+    heat_pump: MockModbusUnit,
+    mock_config_entry: MockConfigEntry,
+    good_input: dict[str, Any],
+    field: str,
+    error: str,
+    blank: str | None,
+    reconfigure: bool,
+) -> None:
+    if reconfigure:
+        mock_config_entry.add_to_hass(hass)
+        flow_id = (await mock_config_entry.start_reconfigure_flow(hass))["flow_id"]
+    else:
+        flow_id = await _start(hass)
+    empty = {key: value for key, value in good_input.items() if key != field}
+    if blank is not None:
+        empty[field] = blank
+
+    result = await hass.config_entries.flow.async_configure(flow_id, empty)
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {field: error}
+
+    result = await hass.config_entries.flow.async_configure(flow_id, good_input)
+    await hass.async_block_till_done()
+    assert result["type"] is (
+        FlowResultType.ABORT if reconfigure else FlowResultType.CREATE_ENTRY
+    )
 
 
 ROOM = {CONF_ROOM_SENSOR: "sensor.room", CONF_ROOM_CORRECTION: -1.4}

@@ -118,8 +118,7 @@ def _serial_ports() -> list[str]:
     return sorted(str(path) for path in directory.iterdir() if path.is_symlink())
 
 
-def _serial_port_selector() -> SelectSelector:
-    ports = _serial_ports()
+def _serial_port_selector(ports: list[str]) -> SelectSelector:
     return SelectSelector(
         SelectSelectorConfig(
             options=ports,
@@ -129,7 +128,7 @@ def _serial_port_selector() -> SelectSelector:
     )
 
 
-def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
+def _data_schema(ports: list[str], more: dict[Any, Any]) -> probatio.Schema:
     """Ask for a gateway or serial device, with advanced settings."""
     return probatio.Schema(
         {
@@ -153,7 +152,7 @@ def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
             Optional(
                 CONF_SERIAL_PORT,
                 visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
-            ): _serial_port_selector(),
+            ): _serial_port_selector(ports),
             Required(
                 CONF_PORT,
                 default=DEFAULT_PORT,
@@ -207,9 +206,13 @@ def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
     )
 
 
-USER_SCHEMA = _data_schema({probatio.Optional(CONF_ROOM_SENSOR): ROOM_SENSOR})
-# A changed address leaves the thermostat alone, that is in the options.
-RECONFIGURE_SCHEMA = _data_schema({})
+def _user_schema(ports: list[str]) -> probatio.Schema:
+    return _data_schema(ports, {probatio.Optional(CONF_ROOM_SENSOR): ROOM_SENSOR})
+
+
+def _reconfigure_schema(ports: list[str]) -> probatio.Schema:
+    # A changed address leaves the thermostat alone, that is in the options.
+    return _data_schema(ports, {})
 
 
 def _number(
@@ -366,6 +369,18 @@ def _check_functions(smart: Mapping[str, Any], room_sensor: str | None) -> str |
     return None
 
 
+def _missing_address(user_input: dict[str, Any]) -> dict[str, str]:
+    """Return an error for the address field of the chosen connection if empty.
+
+    The form cannot require these fields, because only one of them is shown.
+    """
+    if user_input.get(CONF_CONNECTION_TYPE) == CONNECTION_SERIAL:
+        field, error = CONF_SERIAL_PORT, "serial_port_required"
+    else:
+        field, error = CONF_HOST, "host_required"
+    return {} if user_input.get(field, "").strip() else {field: error}
+
+
 def _entry_data(user_input: dict[str, Any]) -> dict[str, Any]:
     """Flatten the form, which nests the advanced fields in a section."""
     advanced = user_input[SECTION_ADVANCED]
@@ -464,8 +479,8 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the address of the gateway."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
+        errors = _missing_address(user_input) if user_input is not None else {}
+        if user_input is not None and not errors:
             data = _entry_data(user_input)
             self._async_abort_entries_match(data)
             if (error := await _async_check(self.hass, data)) is None:
@@ -473,9 +488,13 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
                 options = {CONF_ROOM_SENSOR: sensor} if sensor else {}
                 return self.async_create_entry(title=TITLE, data=data, options=options)
             errors["base"] = error
+        # Look again every time, an adapter can be plugged in at any moment.
+        ports = await self.hass.async_add_executor_job(_serial_ports)
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
+            data_schema=self.add_suggested_values_to_schema(
+                _user_schema(ports), user_input
+            ),
             errors=errors,
         )
 
@@ -484,17 +503,19 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Change the address, for example after the gateway got a new one."""
         entry = self._get_reconfigure_entry()
-        errors: dict[str, str] = {}
-        if user_input is not None:
+        errors = _missing_address(user_input) if user_input is not None else {}
+        if user_input is not None and not errors:
             data = _entry_data(user_input)
             self._async_abort_entries_match(data)
             if (error := await _async_check(self.hass, data)) is None:
-                return self.async_update_reload_and_abort(entry, data_updates=data)
+                # Replace the data, so nothing of another connection type stays.
+                return self.async_update_reload_and_abort(entry, data=data)
             errors["base"] = error
+        ports = await self.hass.async_add_executor_job(_serial_ports)
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                RECONFIGURE_SCHEMA, user_input or _form_values(dict(entry.data))
+                _reconfigure_schema(ports), user_input or _form_values(dict(entry.data))
             ),
             errors=errors,
         )

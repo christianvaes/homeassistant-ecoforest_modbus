@@ -4,6 +4,8 @@
       "already_configured": "This heat pump is already set up."
     },
     "error": {
+      "host_required": "Enter the IP address of the gateway.",
+      "serial_port_required": "Choose or enter a serial port.",
       "cannot_connect": "No answer from the heat pump. Check the address, that the gateway is on, and the cable between the gateway and the heat pump.",
       "link_in_use": "Another integration already uses this gateway with different settings.",
       "not_ecoforest": "A device answers at this address, but it is not an Ecoforest ecoGEO.",

@@ -4,6 +4,8 @@
       "already_configured": "Esta bomba de calor ya está configurada."
     },
     "error": {
+      "host_required": "Introduce la dirección IP de la pasarela.",
+      "serial_port_required": "Elige o introduce un puerto serie.",
       "cannot_connect": "La bomba de calor no responde. Comprueba la dirección, que la pasarela esté encendida y que el cable entre la pasarela y la bomba de calor esté bien conectado.",
       "link_in_use": "Otra integración ya usa esta pasarela con otros ajustes.",
       "not_ecoforest": "Un dispositivo responde en esta dirección, pero no es una Ecoforest ecoGEO.",

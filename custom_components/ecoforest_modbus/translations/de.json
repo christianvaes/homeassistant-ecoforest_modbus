@@ -4,6 +4,8 @@
       "already_configured": "Diese Wärmepumpe ist bereits eingerichtet."
     },
     "error": {
+      "host_required": "Gib die IP-Adresse des Gateways ein.",
+      "serial_port_required": "Wähle einen seriellen Anschluss oder gib einen ein.",
       "cannot_connect": "Keine Antwort von der Wärmepumpe. Prüfe die Adresse, ob das Gateway eingeschaltet ist und ob das Kabel zwischen Gateway und Wärmepumpe richtig angeschlossen ist.",
       "link_in_use": "Eine andere Integration nutzt dieses Gateway bereits mit anderen Einstellungen.",
       "not_ecoforest": "Unter dieser Adresse antwortet ein Gerät, aber es ist keine Ecoforest ecoGEO.",

@@ -4,6 +4,8 @@
       "already_configured": "Cette pompe à chaleur est déjà configurée."
     },
     "error": {
+      "host_required": "Saisissez l'adresse IP de la passerelle.",
+      "serial_port_required": "Choisissez ou saisissez un port série.",
       "cannot_connect": "Pas de réponse de la pompe à chaleur. Vérifiez l'adresse, que la passerelle est allumée et que le câble entre la passerelle et la pompe à chaleur est bien branché.",
       "link_in_use": "Une autre intégration utilise déjà cette passerelle avec d'autres réglages.",
       "not_ecoforest": "Un appareil répond à cette adresse, mais ce n'est pas une Ecoforest ecoGEO.",
