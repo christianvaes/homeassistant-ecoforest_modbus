@@ -12,9 +12,15 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_entity_registry_updated_event
 
 from .const import (
+    CONF_BAUDRATE,
+    CONF_BYTESIZE,
+    CONF_DELAY,
+    CONF_PARITY,
     CONF_PRICE_SENSOR,
     CONF_ROOM_SENSOR,
+    CONF_SERIAL_PORT,
     CONF_SMART_CONTROL,
+    CONF_STOPBITS,
     CONF_UNIT_ID,
     CONF_WEATHER,
     COOLING_BY_PRICE,
@@ -26,7 +32,7 @@ from .const import (
     THERMOSTAT_KEY,
 )
 from .coordinator import EcoforestConfigEntry, EcoforestCoordinator
-from .ecoforest import modbus_params
+from .ecoforest import modbus_params, serial_modbus_params
 from .settings import unique_id
 from .smart_control import (
     SmartControl,
@@ -49,7 +55,21 @@ PLATFORMS = [
 
 async def async_setup_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) -> None:
     """Connect through the gateway and read the heat pump once."""
-    params = modbus_params(entry.data[CONF_HOST], entry.data[CONF_PORT])
+    serial_port = entry.data.get(CONF_SERIAL_PORT)
+    params = (
+        serial_modbus_params(
+            serial_port,
+            entry.data.get(CONF_BAUDRATE, 19200),
+            entry.data.get(CONF_BYTESIZE, 8),
+            entry.data.get(CONF_PARITY, "N"),
+            entry.data.get(CONF_STOPBITS, 2),
+        )
+        if serial_port
+        else modbus_params(
+            entry.data[CONF_HOST],
+            entry.data[CONF_PORT],
+        )
+    )
     try:
         unit = async_get_unit(hass, entry, params, entry.data[CONF_UNIT_ID])
     except HomeAssistantError as err:
@@ -57,6 +77,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EcoforestConfigEntry) ->
         raise ConfigEntryError(
             translation_domain=DOMAIN, translation_key="link_in_use"
         ) from err
+    if serial_port:
+        unit.require_connect_delay(entry.data.get(CONF_DELAY, 5))
     coordinator = EcoforestCoordinator(hass, entry, unit)
     # No answer raises ConfigEntryNotReady, so Home Assistant tries again later.
     await coordinator.async_config_entry_first_refresh()

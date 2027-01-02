@@ -4,6 +4,8 @@
       "already_configured": "Esta bomba de calor ya está configurada."
     },
     "error": {
+      "host_required": "Introduce la dirección IP de la pasarela.",
+      "serial_port_required": "Elige o introduce un puerto serie.",
       "cannot_connect": "La bomba de calor no responde. Comprueba la dirección, que la pasarela esté encendida y que el cable entre la pasarela y la bomba de calor esté bien conectado.",
       "link_in_use": "Otra integración ya usa esta pasarela con otros ajustes.",
       "not_ecoforest": "Un dispositivo responde en esta dirección, pero no es una Ecoforest ecoGEO.",
@@ -12,20 +14,28 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "Dirección IP de la pasarela"
+          "connection_type": "Tipo de conexión",
+          "host": "Dirección IP de la pasarela",
+          "serial_port": "Puerto serie",
+          "port": "Puerto",
+          "baudrate": "Velocidad en baudios",
+          "bytesize": "Bits de datos",
+          "delay": "Retardo de conexión (segundos)",
+          "parity": "Paridad",
+          "stopbits": "Bits de parada"
         },
         "data_description": {
-          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor."
+          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor.",
+          "serial_port": "Elige un dispositivo serie de /dev/serial/by-id.",
+          "port": "El puerto TCP configurado en la pasarela."
         },
         "description": "Cambia la dirección si la pasarela ha recibido una nueva.",
         "sections": {
           "advanced": {
             "data": {
-              "port": "Puerto",
               "unit_id": "Dirección Modbus"
             },
             "data_description": {
-              "port": "El puerto TCP configurado en la pasarela.",
               "unit_id": "La dirección en el menú BMS de la bomba de calor."
             },
             "name": "Avanzado"
@@ -35,21 +45,29 @@
       },
       "user": {
         "data": {
-          "host": "Dirección IP de la pasarela"
+          "connection_type": "Tipo de conexión",
+          "host": "Dirección IP de la pasarela",
+          "serial_port": "Puerto serie",
+          "port": "Puerto",
+          "baudrate": "Velocidad en baudios",
+          "bytesize": "Bits de datos",
+          "delay": "Retardo de conexión (segundos)",
+          "parity": "Paridad",
+          "stopbits": "Bits de parada"
         },
         "data_description": {
-          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor. La encontrarás en tu router."
+          "host": "La dirección de la pasarela RS485 a Ethernet conectada a la bomba de calor. La encontrarás en tu router.",
+          "serial_port": "Elige un dispositivo serie de /dev/serial/by-id.",
+          "port": "El puerto TCP configurado en la pasarela."
         },
         "description": "La bomba de calor se lee a través de una pasarela RS485 a Ethernet en el puerto BMS de la bomba de calor.",
         "sections": {
           "advanced": {
             "data": {
-              "port": "Puerto",
               "room_sensor": "Sensor de ambiente para el termostato",
               "unit_id": "Dirección Modbus"
             },
             "data_description": {
-              "port": "El puerto TCP configurado en la pasarela.",
               "room_sensor": "Solo si quieres usar Home Assistant como termostato de la bomba de calor. También puedes elegirlo más tarde.",
               "unit_id": "La dirección en el menú BMS de la bomba de calor."
             },
@@ -244,6 +262,12 @@
     }
   },
   "selector": {
+    "connection_type": {
+      "options": {
+        "gateway": "Pasarela Ethernet Modbus",
+        "serial": "Dispositivo serie"
+      }
+    },
     "insulation": {
       "options": {
         "very_poor": "Muy malo",

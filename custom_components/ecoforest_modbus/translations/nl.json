@@ -4,6 +4,8 @@
       "already_configured": "Deze warmtepomp is al ingesteld."
     },
     "error": {
+      "host_required": "Vul het IP-adres van de gateway in.",
+      "serial_port_required": "Kies een seriële poort of vul er een in.",
       "cannot_connect": "Geen antwoord van de warmtepomp. Controleer het adres, of de gateway aan staat en de kabel tussen de gateway en de warmtepomp.",
       "link_in_use": "Een andere integratie gebruikt deze gateway al met andere instellingen.",
       "not_ecoforest": "Op dit adres antwoordt een apparaat, maar het is geen Ecoforest ecoGEO.",
@@ -12,20 +14,28 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "IP-adres van de gateway"
+          "connection_type": "Verbindingstype",
+          "host": "IP-adres van de gateway",
+          "serial_port": "Seriële poort",
+          "port": "Poort",
+          "baudrate": "Baudsnelheid",
+          "bytesize": "Databits",
+          "delay": "Verbindingsvertraging (seconden)",
+          "parity": "Pariteit",
+          "stopbits": "Stopbits"
         },
         "data_description": {
-          "host": "Het adres van de RS485-naar-ethernet-gateway die op de warmtepomp is aangesloten."
+          "host": "Het adres van de RS485-naar-ethernet-gateway die op de warmtepomp is aangesloten.",
+          "serial_port": "Kies een serieel apparaat uit /dev/serial/by-id.",
+          "port": "De TCP-poort die op de gateway is ingesteld."
         },
         "description": "Pas het adres aan als de gateway een nieuw adres heeft gekregen.",
         "sections": {
           "advanced": {
             "data": {
-              "port": "Poort",
               "unit_id": "Modbus-adres"
             },
             "data_description": {
-              "port": "De TCP-poort die op de gateway is ingesteld.",
               "unit_id": "Het adres in het BMS-menu van de warmtepomp."
             },
             "name": "Geavanceerd"
@@ -35,21 +45,29 @@
       },
       "user": {
         "data": {
-          "host": "IP-adres van de gateway"
+          "connection_type": "Verbindingstype",
+          "host": "IP-adres van de gateway",
+          "serial_port": "Seriële poort",
+          "port": "Poort",
+          "baudrate": "Baudsnelheid",
+          "bytesize": "Databits",
+          "delay": "Verbindingsvertraging (seconden)",
+          "parity": "Pariteit",
+          "stopbits": "Stopbits"
         },
         "data_description": {
-          "host": "Het adres van de RS485-naar-ethernet-gateway die op de warmtepomp is aangesloten. Je vindt het in je router."
+          "host": "Het adres van de RS485-naar-ethernet-gateway die op de warmtepomp is aangesloten. Je vindt het in je router.",
+          "serial_port": "Kies een serieel apparaat uit /dev/serial/by-id.",
+          "port": "De TCP-poort die op de gateway is ingesteld."
         },
         "description": "De warmtepomp wordt uitgelezen via een RS485-naar-ethernet-gateway op de BMS-poort.",
         "sections": {
           "advanced": {
             "data": {
-              "port": "Poort",
               "room_sensor": "Kamersensor voor de thermostaat",
               "unit_id": "Modbus-adres"
             },
             "data_description": {
-              "port": "De TCP-poort die op de gateway is ingesteld.",
               "room_sensor": "Alleen als je Home Assistant als thermostaat van de warmtepomp wilt gebruiken. Je kunt hem ook later kiezen.",
               "unit_id": "Het adres in het BMS-menu van de warmtepomp."
             },
@@ -244,6 +262,12 @@
     }
   },
   "selector": {
+    "connection_type": {
+      "options": {
+        "gateway": "Modbus-ethernetgateway",
+        "serial": "Serieel apparaat"
+      }
+    },
     "insulation": {
       "options": {
         "very_poor": "Zeer slecht",

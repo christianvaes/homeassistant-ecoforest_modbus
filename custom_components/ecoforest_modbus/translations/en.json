@@ -4,6 +4,8 @@
       "already_configured": "This heat pump is already set up."
     },
     "error": {
+      "host_required": "Enter the IP address of the gateway.",
+      "serial_port_required": "Choose or enter a serial port.",
       "cannot_connect": "No answer from the heat pump. Check the address, that the gateway is on, and the cable between the gateway and the heat pump.",
       "link_in_use": "Another integration already uses this gateway with different settings.",
       "not_ecoforest": "A device answers at this address, but it is not an Ecoforest ecoGEO.",
@@ -12,20 +14,28 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "IP address of the gateway"
+          "connection_type": "Connection type",
+          "host": "IP address of the gateway",
+          "serial_port": "Serial port",
+          "port": "Port",
+          "baudrate": "Baud rate",
+          "bytesize": "Data bits",
+          "delay": "Connection delay (seconds)",
+          "parity": "Parity",
+          "stopbits": "Stop bits"
         },
         "data_description": {
-          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump."
+          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump.",
+          "serial_port": "Choose a serial device from /dev/serial/by-id.",
+          "port": "The TCP port set on the gateway."
         },
         "description": "Change the address when the gateway got a new one.",
         "sections": {
           "advanced": {
             "data": {
-              "port": "Port",
               "unit_id": "Modbus address"
             },
             "data_description": {
-              "port": "The TCP port set on the gateway.",
               "unit_id": "The address in the BMS menu of the heat pump."
             },
             "name": "Advanced"
@@ -35,21 +45,29 @@
       },
       "user": {
         "data": {
-          "host": "IP address of the gateway"
+          "connection_type": "Connection type",
+          "host": "IP address of the gateway",
+          "serial_port": "Serial port",
+          "port": "Port",
+          "baudrate": "Baud rate",
+          "bytesize": "Data bits",
+          "delay": "Connection delay (seconds)",
+          "parity": "Parity",
+          "stopbits": "Stop bits"
         },
         "data_description": {
-          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump. You find it in your router."
+          "host": "The address of the RS485 to Ethernet gateway that is wired to the heat pump. You find it in your router.",
+          "serial_port": "Choose a serial device from /dev/serial/by-id.",
+          "port": "The TCP port set on the gateway."
         },
         "description": "The heat pump is read through an RS485 to Ethernet gateway on its BMS port.",
         "sections": {
           "advanced": {
             "data": {
-              "port": "Port",
               "room_sensor": "Room sensor for the thermostat",
               "unit_id": "Modbus address"
             },
             "data_description": {
-              "port": "The TCP port set on the gateway.",
               "room_sensor": "Only when you want to use Home Assistant as the thermostat of the heat pump. You can also choose it later.",
               "unit_id": "The address in the BMS menu of the heat pump."
             },
@@ -366,6 +384,12 @@
     }
   },
   "selector": {
+    "connection_type": {
+      "options": {
+        "gateway": "Modbus Ethernet gateway",
+        "serial": "Serial device"
+      }
+    },
     "insulation": {
       "options": {
         "very_poor": "Very poor",

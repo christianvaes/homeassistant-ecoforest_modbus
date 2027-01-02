@@ -4,6 +4,8 @@
       "already_configured": "Cette pompe à chaleur est déjà configurée."
     },
     "error": {
+      "host_required": "Saisissez l'adresse IP de la passerelle.",
+      "serial_port_required": "Choisissez ou saisissez un port série.",
       "cannot_connect": "Pas de réponse de la pompe à chaleur. Vérifiez l'adresse, que la passerelle est allumée et que le câble entre la passerelle et la pompe à chaleur est bien branché.",
       "link_in_use": "Une autre intégration utilise déjà cette passerelle avec d'autres réglages.",
       "not_ecoforest": "Un appareil répond à cette adresse, mais ce n'est pas une Ecoforest ecoGEO.",
@@ -12,20 +14,28 @@
     "step": {
       "reconfigure": {
         "data": {
-          "host": "Adresse IP de la passerelle"
+          "connection_type": "Type de connexion",
+          "host": "Adresse IP de la passerelle",
+          "serial_port": "Port série",
+          "port": "Port",
+          "baudrate": "Débit en bauds",
+          "bytesize": "Bits de données",
+          "delay": "Délai de connexion (secondes)",
+          "parity": "Parité",
+          "stopbits": "Bits d'arrêt"
         },
         "data_description": {
-          "host": "L'adresse de la passerelle RS485 vers Ethernet reliée à la pompe à chaleur."
+          "host": "L'adresse de la passerelle RS485 vers Ethernet reliée à la pompe à chaleur.",
+          "serial_port": "Choisissez un appareil série dans /dev/serial/by-id.",
+          "port": "Le port TCP réglé sur la passerelle."
         },
         "description": "Modifiez l'adresse si la passerelle en a reçu une nouvelle.",
         "sections": {
           "advanced": {
             "data": {
-              "port": "Port",
               "unit_id": "Adresse Modbus"
             },
             "data_description": {
-              "port": "Le port TCP réglé sur la passerelle.",
               "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur."
             },
             "name": "Avancé"
@@ -35,21 +45,29 @@
       },
       "user": {
         "data": {
-          "host": "Adresse IP de la passerelle"
+          "connection_type": "Type de connexion",
+          "host": "Adresse IP de la passerelle",
+          "serial_port": "Port série",
+          "port": "Port",
+          "baudrate": "Débit en bauds",
+          "bytesize": "Bits de données",
+          "delay": "Délai de connexion (secondes)",
+          "parity": "Parité",
+          "stopbits": "Bits d'arrêt"
         },
         "data_description": {
-          "host": "L'adresse de la passerelle RS485 vers Ethernet reliée à la pompe à chaleur. Vous la trouvez dans votre routeur."
+          "host": "L'adresse de la passerelle RS485 vers Ethernet reliée à la pompe à chaleur. Vous la trouvez dans votre routeur.",
+          "serial_port": "Choisissez un appareil série dans /dev/serial/by-id.",
+          "port": "Le port TCP réglé sur la passerelle."
         },
         "description": "La pompe à chaleur est lue par une passerelle RS485 vers Ethernet sur son port BMS.",
         "sections": {
           "advanced": {
             "data": {
-              "port": "Port",
               "room_sensor": "Sonde d'ambiance pour le thermostat",
               "unit_id": "Adresse Modbus"
             },
             "data_description": {
-              "port": "Le port TCP réglé sur la passerelle.",
               "room_sensor": "Seulement si vous voulez utiliser Home Assistant comme thermostat de la pompe à chaleur. Vous pouvez aussi la choisir plus tard.",
               "unit_id": "L'adresse dans le menu BMS de la pompe à chaleur."
             },
@@ -244,6 +262,12 @@
     }
   },
   "selector": {
+    "connection_type": {
+      "options": {
+        "gateway": "Passerelle Ethernet Modbus",
+        "serial": "Appareil série"
+      }
+    },
     "insulation": {
       "options": {
         "very_poor": "Très mauvaise",

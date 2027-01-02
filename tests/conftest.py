@@ -31,7 +31,8 @@ HOST = "192.0.2.10"
 ENTRY_DATA = {"host": HOST, "port": DEFAULT_PORT, CONF_UNIT_ID: DEFAULT_UNIT_ID}
 USER_INPUT = {
     "host": HOST,
-    "advanced": {"port": DEFAULT_PORT, CONF_UNIT_ID: DEFAULT_UNIT_ID},
+    "port": DEFAULT_PORT,
+    "advanced": {CONF_UNIT_ID: DEFAULT_UNIT_ID},
 }
 
 

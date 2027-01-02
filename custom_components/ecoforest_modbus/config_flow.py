@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import logging
+from pathlib import Path
 from typing import Any, override
 
 from modbus_connection import ModbusError
@@ -40,16 +41,23 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_ALWAYS_COOL_ABOVE,
     CONF_ALWAYS_HEAT_BELOW,
+    CONF_BAUDRATE,
+    CONF_BYTESIZE,
     CONF_CHEAPEST_HOURS,
+    CONF_CONNECTION_TYPE,
     CONF_COOL_ABOVE,
+    CONF_DELAY,
     CONF_HEAT_BELOW,
     CONF_INSULATION,
     CONF_MINIMUM_TEMPERATURE,
     CONF_NORMAL_TEMPERATURE,
+    CONF_PARITY,
     CONF_PRICE_SENSOR,
     CONF_ROOM_CORRECTION,
     CONF_ROOM_SENSOR,
+    CONF_SERIAL_PORT,
     CONF_SMART_CONTROL,
+    CONF_STOPBITS,
     CONF_UNIT_ID,
     CONF_WEATHER,
     DEFAULT_PORT,
@@ -63,6 +71,7 @@ from .ecoforest import (
     NotEcoforestError,
     async_probe,
     modbus_params,
+    serial_modbus_params,
 )
 from .schedule import Insulation
 from .smart_control import async_read_forecast, read_prices
@@ -85,22 +94,106 @@ def _whole_number(low: int, high: int) -> probatio.All[Any]:
     )
 
 
+def _equal(field: str, value: str) -> FieldCondition:
+    return {"field": field, "operator": ConditionOperator.EQ, "value": value}
+
+
+def _not_equal(field: str, value: str) -> FieldCondition:
+    return {"field": field, "operator": ConditionOperator.NOT_EQ, "value": value}
+
+
 ROOM_SENSOR = EntitySelector(
     EntitySelectorConfig(domain="sensor", device_class=SensorDeviceClass.TEMPERATURE)
 )
 
+CONNECTION_GATEWAY = "gateway"
+CONNECTION_SERIAL = "serial"
 
-def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
-    """Ask for the gateway, with ``more`` fields in the advanced section."""
+
+def _serial_ports() -> list[str]:
+    """List stable serial-device symlinks under /dev/serial/by-id."""
+    directory = Path("/dev/serial/by-id")
+    if not directory.is_dir():
+        return []
+    return sorted(str(path) for path in directory.iterdir() if path.is_symlink())
+
+
+def _serial_port_selector(ports: list[str]) -> SelectSelector:
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=ports,
+            mode=SelectSelectorMode.DROPDOWN,
+            custom_value=True,
+        )
+    )
+
+
+def _data_schema(ports: list[str], more: dict[Any, Any]) -> probatio.Schema:
+    """Ask for a gateway or serial device, with advanced settings."""
     return probatio.Schema(
         {
-            probatio.Required(CONF_HOST): TextSelector(),
-            probatio.Required(SECTION_ADVANCED): section(
+            Required(
+                CONF_CONNECTION_TYPE,
+                default=CONNECTION_GATEWAY,
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        CONNECTION_GATEWAY,
+                        CONNECTION_SERIAL,
+                    ],
+                    mode=SelectSelectorMode.DROPDOWN,
+                    translation_key=CONF_CONNECTION_TYPE,
+                )
+            ),
+            Optional(
+                CONF_HOST,
+                visible=_not_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): TextSelector(),
+            Optional(
+                CONF_SERIAL_PORT,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): _serial_port_selector(ports),
+            Required(
+                CONF_PORT,
+                default=DEFAULT_PORT,
+                visible=_not_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): _whole_number(1, 65535),
+            Optional(
+                CONF_BAUDRATE,
+                default=19200,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): _whole_number(1200, 1000000),
+            Optional(
+                CONF_STOPBITS,
+                default=2,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): probatio.All(_whole_number(1, 2), probatio.Coerce(int)),
+            Optional(
+                CONF_BYTESIZE,
+                default=8,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): probatio.All(_whole_number(7, 8), probatio.Coerce(int)),
+            Optional(
+                CONF_PARITY,
+                default="N",
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=["N", "E", "O"],
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            Optional(
+                CONF_DELAY,
+                default=5,
+                visible=_equal(CONF_CONNECTION_TYPE, CONNECTION_SERIAL),
+            ): probatio.All(
+                _whole_number(0, 60),
+                probatio.Coerce(float),
+            ),
+            Required(SECTION_ADVANCED): section(
                 probatio.Schema(
                     {
-                        probatio.Required(
-                            CONF_PORT, default=DEFAULT_PORT
-                        ): _whole_number(1, 65535),
                         probatio.Required(
                             CONF_UNIT_ID, default=DEFAULT_UNIT_ID
                         ): _whole_number(1, 247),
@@ -113,9 +206,13 @@ def _data_schema(more: dict[Any, Any]) -> probatio.Schema:
     )
 
 
-USER_SCHEMA = _data_schema({probatio.Optional(CONF_ROOM_SENSOR): ROOM_SENSOR})
-# A changed address leaves the thermostat alone, that is in the options.
-RECONFIGURE_SCHEMA = _data_schema({})
+def _user_schema(ports: list[str]) -> probatio.Schema:
+    return _data_schema(ports, {probatio.Optional(CONF_ROOM_SENSOR): ROOM_SENSOR})
+
+
+def _reconfigure_schema(ports: list[str]) -> probatio.Schema:
+    # A changed address leaves the thermostat alone, that is in the options.
+    return _data_schema(ports, {})
 
 
 def _number(
@@ -272,22 +369,60 @@ def _check_functions(smart: Mapping[str, Any], room_sensor: str | None) -> str |
     return None
 
 
+def _missing_address(user_input: dict[str, Any]) -> dict[str, str]:
+    """Return an error for the address field of the chosen connection if empty.
+
+    The form cannot require these fields, because only one of them is shown.
+    """
+    if user_input.get(CONF_CONNECTION_TYPE) == CONNECTION_SERIAL:
+        field, error = CONF_SERIAL_PORT, "serial_port_required"
+    else:
+        field, error = CONF_HOST, "host_required"
+    return {} if user_input.get(field, "").strip() else {field: error}
+
+
 def _entry_data(user_input: dict[str, Any]) -> dict[str, Any]:
     """Flatten the form, which nests the advanced fields in a section."""
     advanced = user_input[SECTION_ADVANCED]
+    connection_type = user_input.get(CONF_CONNECTION_TYPE, CONNECTION_GATEWAY)
+    if connection_type == CONNECTION_SERIAL:
+        return {
+            CONF_CONNECTION_TYPE: CONNECTION_SERIAL,
+            CONF_SERIAL_PORT: user_input[CONF_SERIAL_PORT].strip(),
+            CONF_BAUDRATE: user_input.get(CONF_BAUDRATE, 19200),
+            CONF_STOPBITS: user_input.get(CONF_STOPBITS, 2),
+            CONF_BYTESIZE: user_input.get(CONF_BYTESIZE, 8),
+            CONF_PARITY: user_input.get(CONF_PARITY, "N"),
+            CONF_DELAY: user_input.get(CONF_DELAY, 5),
+            CONF_UNIT_ID: advanced[CONF_UNIT_ID],
+        }
     return {
         CONF_HOST: user_input[CONF_HOST].strip(),
-        CONF_PORT: advanced[CONF_PORT],
+        CONF_PORT: user_input.get(CONF_PORT, advanced.get(CONF_PORT, DEFAULT_PORT)),
         CONF_UNIT_ID: advanced[CONF_UNIT_ID],
     }
 
 
 def _form_values(data: dict[str, Any]) -> dict[str, Any]:
     """Turn stored entry data back into the values of the form."""
+    if data.get(CONF_CONNECTION_TYPE) == CONNECTION_SERIAL or CONF_SERIAL_PORT in data:
+        return {
+            CONF_CONNECTION_TYPE: CONNECTION_SERIAL,
+            CONF_SERIAL_PORT: data[CONF_SERIAL_PORT],
+            CONF_BAUDRATE: data.get(CONF_BAUDRATE, 19200),
+            CONF_STOPBITS: data.get(CONF_STOPBITS, 2),
+            CONF_BYTESIZE: data.get(CONF_BYTESIZE, 8),
+            CONF_PARITY: data.get(CONF_PARITY, "N"),
+            CONF_DELAY: data.get(CONF_DELAY, 5),
+            SECTION_ADVANCED: {
+                CONF_UNIT_ID: data[CONF_UNIT_ID],
+            },
+        }
     return {
+        CONF_CONNECTION_TYPE: CONNECTION_GATEWAY,
         CONF_HOST: data[CONF_HOST],
+        CONF_PORT: data[CONF_PORT],
         SECTION_ADVANCED: {
-            CONF_PORT: data[CONF_PORT],
             CONF_UNIT_ID: data[CONF_UNIT_ID],
         },
     }
@@ -295,10 +430,23 @@ def _form_values(data: dict[str, Any]) -> dict[str, Any]:
 
 async def _async_check(hass: HomeAssistant, data: dict[str, Any]) -> str | None:
     """Ask the heat pump who it is, and return an error key or ``None`` if fine."""
-    params = modbus_params(data[CONF_HOST], data[CONF_PORT])
+    serial_port = data.get(CONF_SERIAL_PORT)
+    params = (
+        serial_modbus_params(
+            serial_port,
+            data.get(CONF_BAUDRATE, 19200),
+            data.get(CONF_BYTESIZE, 8),
+            data.get(CONF_PARITY, "N"),
+            data.get(CONF_STOPBITS, 2),
+        )
+        if serial_port
+        else modbus_params(data[CONF_HOST], data[CONF_PORT])
+    )
     try:
         async with async_get_temporary_unit(hass, params, data[CONF_UNIT_ID]) as unit:
             unit.require_timeout(REQUEST_TIMEOUT)
+            if serial_port:
+                unit.require_connect_delay(data.get(CONF_DELAY, 5))
             await async_probe(unit)
     except NotEcoforestError:
         return "not_ecoforest"
@@ -331,8 +479,8 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the address of the gateway."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
+        errors = _missing_address(user_input) if user_input is not None else {}
+        if user_input is not None and not errors:
             data = _entry_data(user_input)
             self._async_abort_entries_match(data)
             if (error := await _async_check(self.hass, data)) is None:
@@ -340,9 +488,13 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
                 options = {CONF_ROOM_SENSOR: sensor} if sensor else {}
                 return self.async_create_entry(title=TITLE, data=data, options=options)
             errors["base"] = error
+        # Look again every time, an adapter can be plugged in at any moment.
+        ports = await self.hass.async_add_executor_job(_serial_ports)
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
+            data_schema=self.add_suggested_values_to_schema(
+                _user_schema(ports), user_input
+            ),
             errors=errors,
         )
 
@@ -351,17 +503,19 @@ class EcoforestConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Change the address, for example after the gateway got a new one."""
         entry = self._get_reconfigure_entry()
-        errors: dict[str, str] = {}
-        if user_input is not None:
+        errors = _missing_address(user_input) if user_input is not None else {}
+        if user_input is not None and not errors:
             data = _entry_data(user_input)
             self._async_abort_entries_match(data)
             if (error := await _async_check(self.hass, data)) is None:
-                return self.async_update_reload_and_abort(entry, data_updates=data)
+                # Replace the data, so nothing of another connection type stays.
+                return self.async_update_reload_and_abort(entry, data=data)
             errors["base"] = error
+        ports = await self.hass.async_add_executor_job(_serial_ports)
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                RECONFIGURE_SCHEMA, user_input or _form_values(dict(entry.data))
+                _reconfigure_schema(ports), user_input or _form_values(dict(entry.data))
             ),
             errors=errors,
         )
